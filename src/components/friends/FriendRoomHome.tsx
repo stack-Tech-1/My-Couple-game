@@ -87,7 +87,7 @@ export async function FriendRoomHome({ roomId }: { roomId: string }) {
         </section>
       ) : null}
 
-      <div className="mt-14 grid gap-x-12 gap-y-14 lg:grid-cols-[1fr_2.2fr] max-sm:mt-8 max-sm:gap-y-8">
+      <div className="mt-14 grid gap-x-12 gap-y-14 lg:grid-cols-[1fr_2.2fr] max-sm:mt-8 max-sm:gap-y-8 [&>*]:min-w-0">
         <section aria-labelledby="people-h" className="max-sm:glass max-sm:rounded-[24px] max-sm:p-5">
           <h2 id="people-h" data-tour="people" className="eyebrow border-t-[1.5px] border-line-strong pt-5 text-muted max-sm:border-t-0 max-sm:pt-0">{anyWins ? "Who's winning" : "Who's here"}</h2>
           <ol className="mt-5 flex flex-col gap-3">
