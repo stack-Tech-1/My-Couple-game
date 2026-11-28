@@ -1,4 +1,4 @@
-// Made by scripts/art/build-catch.mjs: width ÷ height of every Catch Am picture. Don't edit.
+// Made by scripts/art/build-catch.mjs: width ÷ height of every Catch picture. Don't edit.
 export const RATIO: Record<string, number> = {
   "akara-1": 1.119,
   "akara-2": 1.345,

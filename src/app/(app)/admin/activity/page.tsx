@@ -23,9 +23,9 @@ const WHAT: Record<string, string> = {
   "plus.give": "Gave someone Plus",
   "plus.end_seat": "Ended a Plus seat",
   "plus.refund": "Refunded a payment",
-  "fixam.add": "Added a Fix Am picture",
-  "fixam.update": "Changed a Fix Am picture",
-  "fixam.delete": "Deleted a Fix Am picture",
+  "fixam.add": "Added a Puzzle picture",
+  "fixam.update": "Changed a Puzzle picture",
+  "fixam.delete": "Deleted a Puzzle picture",
   "word.set": "Set a day's word",
   "word.clear": "Undid a day's word",
 };

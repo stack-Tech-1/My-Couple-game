@@ -180,7 +180,7 @@ async function mosquitoBody(userId: string, mode: string | undefined, common: { 
   );
 }
 
-/** Bash Am: the sites and your street, or a chosen wall, or Endless Street. */
+/** Smash: the sites and your street, or a chosen wall, or Endless Street. */
 async function bashBody(userId: string, mode: string | undefined, common: { myName: string; soundOn: boolean; toured: boolean; challenge: string | null }, rooms: Parameters<typeof SoloBoards>[0]["rooms"]) {
   const career = await bashCareer(userId);
   const wall = mode ? wallOfMode(mode) : null;

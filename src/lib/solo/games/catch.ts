@@ -1,7 +1,7 @@
 import { makeRng } from "@/games/_engine/rng";
 
 /**
- * Catch Am: puff-puff and akara fall from the market stalls. Catch them in your basket; dodge the
+ * Catch: puff-puff and akara fall from the market stalls. Catch them in your basket; dodge the
  * peppers. Three good catches in a row start a combo that multiplies your points. A pepper in the
  * basket costs one of three lives. It gets faster and hotter as you go.
  *

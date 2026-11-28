@@ -752,7 +752,7 @@ export function BashWall({ api }: { api: SoloApi<WallState> }) {
         ref={canvas}
         data-tour="bash-wall"
         role="img"
-        aria-label={`Bash Am, wall ${wall}. ${s.bricks.length} bricks left, ${s.lives} balls. Drag to move the plank, tap to launch.`}
+        aria-label={`Smash, wall ${wall}. ${s.bricks.length} bricks left, ${s.lives} balls. Drag to move the plank, tap to launch.`}
         className="mt-3 w-full touch-none rounded-[22px] shadow-[0_20px_40px_-26px_rgba(28,20,22,.8)]"
         style={{ aspectRatio: `${W} / ${H}` }}
         onPointerDown={(e) => {

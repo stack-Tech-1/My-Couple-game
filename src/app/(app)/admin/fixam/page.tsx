@@ -19,9 +19,9 @@ export default async function AdminFixam() {
   }));
   return (
     <div className="max-w-4xl">
-      <h1 className="display text-[2.6rem] leading-none">Fix Am pictures</h1>
+      <h1 className="display text-[2.6rem] leading-none">Puzzle pictures</h1>
       <p className="mt-2 text-[0.9rem] text-muted">
-        The photos in Fix Am, the Solo picture puzzle. Add your own (no credit needed) or free-to-use photos (show the credit the licence asks for). Changes show straight away.
+        The photos in Puzzle, the Solo game where you slide the tiles back into place. Add your own (no credit needed) or free-to-use photos (show the credit the licence asks for). Changes show straight away.
       </p>
       <FixamAdmin pictures={pictures} />
     </div>

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { admin, cleanup, onboardedUser, signInPath } from "./helpers";
 import { newWall, takings, type WallState } from "../src/lib/solo/games/bashwall";
 
-test("bash am: free players can look but not play, with no run started", async ({ browser }) => {
+test("smash: free players can look but not play, with no run started", async ({ browser }) => {
   test.setTimeout(120_000);
   const free = await onboardedUser("Bas", "fig", { plus: false });
   const friend = await onboardedUser("Dar");
@@ -13,27 +13,27 @@ test("bash am: free players can look but not play, with no run started", async (
     await admin.from("solo_challenges").insert({ token, from_user: friend.id, game_id: "bash-am", mode: "normal", seed: "s", target: 500 });
     const page = await ctx.newPage();
     await page.goto(await signInPath(free.email, "/solo/bash-am"));
-    await expect(page.getByRole("heading", { name: "Bash Am", level: 1 })).toBeVisible();
-    await expect(page.getByText("Bash Am comes with Amah Plus")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Smash", level: 1 })).toBeVisible();
+    await expect(page.getByText("Smash comes with Amah Plus")).toBeVisible();
     await expect(page.getByRole("link", { name: /^Play wall/ })).toHaveCount(0);
 
     for (const path of ["?mode=wall-1", "?mode=normal", `?challenge=${token}`]) {
       await page.goto(`/solo/bash-am${path}`);
-      await expect(page.getByText("Bash Am comes with Amah Plus")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByText("Smash comes with Amah Plus")).toBeVisible({ timeout: 30_000 });
       await expect(page.locator('[data-tour="bash-wall"]')).toHaveCount(0);
     }
     const { data: runs } = await admin.from("solo_runs").select("id").eq("user_id", free.id).eq("game_id", "bash-am");
     expect(runs).toEqual([]);
 
     await page.goto("/solo");
-    await expect(page.getByText("Bash Am comes with Amah Plus.")).toBeVisible();
+    await expect(page.getByText("Smash comes with Amah Plus.")).toBeVisible();
   } finally {
     await cleanup([free.id, friend.id]);
     await ctx.close();
   }
 });
 
-test("bash am: Plus clears a wall, gets paid, opens the next, and builds on the street", async ({ browser }) => {
+test("smash: Plus clears a wall, gets paid, opens the next, and builds on the street", async ({ browser }) => {
   test.setTimeout(180_000);
   const plus = await onboardedUser("Bob");
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });

@@ -6,7 +6,7 @@ import type { FixPicture } from "../games/FixAm";
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
-/** The top of Fix Am's finish: the place you put back together, and how you did it. */
+/** The top of Puzzle's finish: the place you put back together, and how you did it. */
 export function FixDoneTop({ picture, n }: { picture: FixPicture; n: number }) {
   const [last, setLast] = useState<FixLast | null>(null);
   useEffect(() => {

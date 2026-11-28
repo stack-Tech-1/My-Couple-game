@@ -41,15 +41,15 @@ export const FREE_LIMITS = { photos: 5, sealedNotes: 3, friendRooms: 1 } as cons
  */
 export const FREE_PLAYS_PER_DAY = 2;
 /**
- * Bash Am comes with Plus, apart from a free taste: its first wall, played like any other game
+ * Smash comes with Plus, apart from a free taste: its first wall, played like any other game
  * (twice a day, back at midnight). Every other wall, Endless Street and the street shop need Plus.
  */
 export const SOLO_TRIAL: Readonly<Record<string, readonly string[]>> = { "bash-am": ["wall-1"], "mama-put": FREE_CAREER_MODES, "okada-rush": ["route-1"] };
 /**
  * Does this game (or this mode of it) need Plus? Mama Put without Plus is its first two Yaba days
- * (free, as often as you like); Bash Am is its first wall and Okada Rush its first route (Yaba
+ * (free, as often as you like); Smash is its first wall and Okada Rush its first route (Yaba
  * streets), each twice a day. Without a mode: is the whole game Plus
- * beyond a taste (Bash Am, for the Solo shelf's tag)?
+ * beyond a taste (Smash, for the Solo shelf's tag)?
  */
 export const isPlusOnlySolo = (gameId: string, mode?: string) => {
   const free = SOLO_TRIAL[gameId];

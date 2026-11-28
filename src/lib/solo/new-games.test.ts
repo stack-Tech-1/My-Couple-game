@@ -65,7 +65,7 @@ describe("Pump Am", () => {
   });
 });
 
-describe("Bash Am", () => {
+describe("Smash", () => {
   const stepN = (s: BashState, n: number, x = s.plank) => {
     for (let i = 0; i < n && !s.over; i++) s = stepBash("b", s, x).state;
     return s;
@@ -154,7 +154,7 @@ describe("Zobo Sort", () => {
   });
 });
 
-describe("Catch Am", () => {
+describe("Catch", () => {
   const drop = (s: CatchState, kind: "puff" | "pepper", x: number): CatchState => ({ ...s, nextSpawn: 1e9, items: [{ id: 99, kind, x, y: RIM_Y - 4, vy: 300, rot: 0, spin: 0, sway: 0 }] });
 
   it("catches food in the basket and scores it", () => {

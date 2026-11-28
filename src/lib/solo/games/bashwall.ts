@@ -2,7 +2,7 @@ import { makeRng } from "@/games/_engine/rng";
 import { BALL_R, BRICK_H, BRICK_W, COLS, H, PLANK_W, PLANK_Y, STEP, W, WIDE_W, brickX, brickY } from "./bash";
 
 /**
- * Bash Am's career: five sites of ten walls. Each site changes how the wall behaves and ends with
+ * Smash's career: five sites of ten walls. Each site changes how the wall behaves and ends with
  * a boss. Fewer dropped balls earn more stars and pay, and the pay builds your street, whose
  * buildings help on the walls. (The endless game, Endless Street, lives in ./bash.)
  *

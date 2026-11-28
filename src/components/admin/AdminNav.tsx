@@ -14,7 +14,7 @@ const LINKS = [
   { href: "/admin/plus", label: "Plus" },
   { href: "/admin/games", label: "Games" },
   { href: "/admin/words", label: "Today's word" },
-  { href: "/admin/fixam", label: "Fix Am" },
+  { href: "/admin/fixam", label: "Puzzle" },
   { href: "/admin/content", label: "Content" },
   { href: "/admin/stickers", label: "Stickers" },
   { href: "/admin/announcements", label: "Announcements" },

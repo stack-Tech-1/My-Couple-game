@@ -246,8 +246,8 @@ const FILM_TITLES: Record<string, string> = {
   "Mama Put": "Mama Put Millionaire",
   "Okada Rush": "Okada Rush Hour",
   "Pump Am": "Pump Am Again",
-  "Bash Am": "Bash Am Boys",
-  "Catch Am": "Catch Me If You Can",
+  "Smash": "Smash Hit",
+  "Catch": "Catch Me If You Can",
   "Mosquito Wahala": "Night of the Mosquito",
   "Zobo Sort": "The Zobo Code",
 };

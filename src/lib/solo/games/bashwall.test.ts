@@ -19,7 +19,7 @@ function playWall(wall: number, seed: string, gear: string[] = []) {
 const lone = (s: WallState, b: Partial<WallBrick>): WallState => ({ ...s, launched: true, bricks: [{ id: 1, col: 3, row: 3, hp: 1, kind: "brick", paint: 0, ...b }] });
 const aimAt = (s: WallState): WallState => ({ ...s, balls: [{ id: 1, x: 7 + 3 * 50 + 22, y: 70 + 3 * 26 + 20 + BALL_R + 3, vx: 0, vy: -300 }] });
 
-describe("Bash Am career", () => {
+describe("Smash career", () => {
   it("has five sites of ten walls, each ending with a boss", () => {
     expect(WALLS).toBe(50);
     for (let n = 1; n <= WALLS; n++) expect(isBossWall(n)).toBe(n % 10 === 0);

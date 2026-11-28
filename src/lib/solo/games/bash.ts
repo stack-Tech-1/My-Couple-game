@@ -1,7 +1,7 @@
 import { makeRng } from "@/games/_engine/rng";
 
 /**
- * Bash Am: brick breaker. Keep the ball up with your plank and break every brick on the street.
+ * Smash: brick breaker. Keep the ball up with your plank and break every brick on the street.
  * Each street is a new wall; tough bricks take two hits. Gold capsules fall from some bricks:
  * GEN (a wider plank), Go slow (a slower ball) and, now and then, an extra ball to keep.
  *

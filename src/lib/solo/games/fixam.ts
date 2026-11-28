@@ -1,7 +1,7 @@
 import { makeRng } from "@/games/_engine/rng";
 
 /**
- * Fix Am: a photo cut into n×n tiles with one gap. Slide tiles into the gap until the picture is
+ * Puzzle: a photo cut into n×n tiles with one gap. Slide tiles into the gap until the picture is
  * whole. The shuffle is made by sliding from the solved picture, so it can always be solved.
  */
 export type FixState = { n: number; tiles: number[]; moves: number };

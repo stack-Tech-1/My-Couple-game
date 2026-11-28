@@ -81,14 +81,14 @@ export async function buyMosquitoGear(raw: unknown): Promise<ActionResult<{ savi
   return { ok: true, data: { savings: Number(data) } };
 }
 
-/** Put up a building on your Bash Am street. The price comes from here, never the phone. */
+/** Put up a building on your Smash street. The price comes from here, never the phone. */
 export async function buyBashBuilding(raw: unknown): Promise<ActionResult<{ savings: number }>> {
   const p = z.object({ item: z.string().max(30) }).safeParse(raw);
   const item = p.success ? p.data.item : "";
   if (!isBuilding(item)) return { ok: false, error: "That building isn't on the plan." };
   const user = await getUser();
   if (!user) return { ok: false, error: "Sign in to build." };
-  if ((await soloFreePlays(user.id, "bash-am")).limited) return { ok: false, error: "Bash Am comes with Amah Plus." };
+  if ((await soloFreePlays(user.id, "bash-am")).limited) return { ok: false, error: "Smash comes with Amah Plus." };
   const { data, error } = await supabaseAdmin().rpc("solo_shop_buy", { p_user: user.id, p_game: "bash-am", p_area: 0, p_item: item, p_price: BUILDINGS.find((b) => b.id === item)!.price });
   if (error) {
     if (error.message.includes("not enough savings")) return { ok: false, error: "Not enough savings yet. A few more walls!" };

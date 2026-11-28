@@ -61,7 +61,7 @@ export const SOLO_GAMES: SoloGame[] = [
   },
   {
     id: "fix-am",
-    name: "Fix Am",
+    name: "Puzzle",
     tagline: "Slide the tiles. Fix the picture.",
     kind: "puzzle",
     free: true,
@@ -104,7 +104,7 @@ export const SOLO_GAMES: SoloGame[] = [
   },
   {
     id: "bash-am",
-    name: "Bash Am",
+    name: "Smash",
     tagline: "Break every brick. Don't drop the ball.",
     kind: "arcade",
     free: true,
@@ -126,7 +126,7 @@ export const SOLO_GAMES: SoloGame[] = [
   },
   {
     id: "catch-am",
-    name: "Catch Am",
+    name: "Catch",
     tagline: "Catch the puff-puff and akara. Dodge the pepper.",
     kind: "arcade",
     free: true,

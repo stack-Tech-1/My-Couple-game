@@ -15,7 +15,7 @@ import { untilText } from "@/lib/plus/plans";
 
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
-/** Bash Am's home: your rank, your street, the five sites and their walls, and Endless Street. */
+/** Smash's home: your rank, your street, the five sites and their walls, and Endless Street. */
 export function BashHome({ career }: { career: BashCareer }) {
   const { plusHref } = useSoloLimits();
   const [savings, setSavings] = useState(career.savings);
@@ -43,7 +43,7 @@ export function BashHome({ career }: { career: BashCareer }) {
     <div className="mx-auto max-w-[460px]">
       <BackButton href="/solo" label="Solo" />
       <div className="mt-5">
-        <h1 className="display text-[2.2rem] leading-none">Bash Am</h1>
+        <h1 className="display text-[2.2rem] leading-none">Smash</h1>
         <p className="mt-1.5 text-muted">Five sites, {WALLS} walls. Break them, then build.</p>
       </div>
 

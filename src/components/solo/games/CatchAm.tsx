@@ -616,7 +616,7 @@ export function CatchAm({ api }: { api: SoloApi<CatchState> }) {
         ref={canvas}
         data-tour="catch-market"
         role="img"
-        aria-label={`Catch Am. ${s.score} points, ${s.lives} lives. Drag or use the arrow keys to move the basket.`}
+        aria-label={`Catch. ${s.score} points, ${s.lives} lives. Drag or use the arrow keys to move the basket.`}
         className="mt-3 w-full touch-none rounded-[22px] shadow-[0_20px_40px_-26px_rgba(28,20,22,.8)]"
         style={{ aspectRatio: `${W} / ${H}` }}
         onPointerDown={(e) => (target.current = toLogical(e.clientX))}

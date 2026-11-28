@@ -15,7 +15,7 @@ export type PosterInput = {
   bg: string;
   ink: string;
   accent: string;
-  /** Fix Am: the finished photo, and its credit (shown, as the licence asks). */
+  /** Puzzle: the finished photo, and its credit (shown, as the licence asks). */
   photoUrl?: string;
   credit?: string | null;
 };
@@ -113,7 +113,7 @@ export async function makePoster(p: PosterInput): Promise<Blob | null> {
   c.fill();
   c.restore();
 
-  // Top band: the photo (Fix Am) or the game's colour.
+  // Top band: the photo (Puzzle) or the game's colour.
   const bandH = 520;
   c.save();
   roundRect(c, cx + 20, cy + 20, cw - 40, bandH, 40);

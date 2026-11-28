@@ -275,7 +275,7 @@ export function SoloShell<S>({
 
   async function share() {
     if (!result) return;
-    // Every game but Fix Am gets the poster studio. Fix Am's poster shows the place photo with
+    // Every game but Puzzle gets the poster studio. Puzzle's poster shows the place photo with
     // its credit, as the photo's licence asks.
     if (gameId !== "fix-am") {
       setStudio(true);

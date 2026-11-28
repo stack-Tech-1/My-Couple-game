@@ -27,7 +27,7 @@ export function catchPoster(): string | null {
 }
 
 /**
- * The top of Catch Am's finish: the puff-puff seller, grinning over a full basket for a new best,
+ * The top of Catch's finish: the puff-puff seller, grinning over a full basket for a new best,
  * tossing puff-puff for a good game, or fanning her mouth when the pepper won.
  */
 export function CatchDoneTop({ newBest }: { newBest: boolean }) {

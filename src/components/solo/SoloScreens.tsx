@@ -145,7 +145,7 @@ function Title({ name, tagline }: { name: string; tagline: string }) {
 const SIZES = [3, 4, 5] as const;
 export const fixMode = (n: number, pictureId: string) => `${n}-${pictureId.replace(/-/g, "").slice(0, 8)}`;
 
-/** Fix Am: today's picture (or one from your collection), at the size you pick. */
+/** Puzzle: today's picture (or one from your collection), at the size you pick. */
 export function FixAmScreen({ pictures, todayId, finished, total, ...c }: Common & { pictures: FixPicture[]; todayId: string | null; finished: string[]; total: number }) {
   const [pic, setPic] = useState<string | null>(todayId);
   const [n, setN] = useState<number>(3);
@@ -181,7 +181,7 @@ export function FixAmScreen({ pictures, todayId, finished, total, ...c }: Common
   const shown = [...open, ...locked.slice(0, LOCKED_SHOWN)];
   return (
     <div>
-      <Title name="Fix Am" tagline="Slide the tiles back into place. Every picture is somewhere in Naija." />
+      <Title name="Puzzle" tagline="Slide the tiles back into place. Every picture is somewhere in Naija." />
       <div className="glass mt-5 overflow-hidden rounded-[24px]">
         {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded photo from storage */}
         <img src={picture.url} alt="" className="h-56 w-full object-cover" />

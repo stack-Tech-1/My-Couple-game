@@ -78,7 +78,7 @@ export default async function SoloPlusPage({ searchParams }: { searchParams: Pro
                   ? renewing && renewing.period_end
                     ? `Renews ${longDay(renewing.period_end)}${renewing.card_last4 ? ` on card ending ${renewing.card_last4}` : ""}, ${naira(renewing.amount_kobo / 100)}.`
                     : `Plus until ${longDay(until)}. Nothing renews; we'll remind you before it ends.`
-                  : "Every Solo game with no daily limits: every wall of Bash Am, every day of Mama Put, every level of Zobo Sort. Plus works in every room you join later."}
+                  : "Every Solo game with no daily limits: every wall of Smash, every day of Mama Put, every level of Zobo Sort. Plus works in every room you join later."}
             </p>
           </PlusPanel>
 

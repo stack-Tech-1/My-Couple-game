@@ -118,7 +118,7 @@ describe("Ajo", () => {
 
 // Okada Rush has its own tests: games/okada.test.ts.
 
-describe("Fix Am", () => {
+describe("Puzzle", () => {
   it("shuffles into a solvable, unsolved board and solves by sliding", () => {
     for (const n of [3, 4, 5]) {
       const s = newFix(`pic:${n}`, n);

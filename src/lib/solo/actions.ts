@@ -84,7 +84,7 @@ export async function startRun(raw: unknown): Promise<StartResult> {
     const before = n > 1 ? await mosquitoNightCleared(user.id, n - 1) : true;
     if (!nightOpen(n, () => before)) return { ok: false, error: `Survive night ${n - 1} first.`, blocked: true };
   }
-  // Bash Am: walls open in order, by clearing the one before.
+  // Smash: walls open in order, by clearing the one before.
   const bashWall = p.data.gameId === "bash-am" ? /^wall-(\d{1,2})$/.exec(p.data.mode) : null;
   if (bashWall) {
     const n = Number(bashWall[1]);
@@ -92,8 +92,8 @@ export async function startRun(raw: unknown): Promise<StartResult> {
     const before = n > 1 ? await bashWallCleared(user.id, n - 1) : true;
     if (!wallOpen(n, () => before)) return { ok: false, error: `Clear wall ${n - 1} first.`, blocked: true };
   }
-  // Bash Am and Mama Put need Plus for every way in, challenges included, apart from their free
-  // taste (Bash Am's first wall, Mama Put's first two Yaba days).
+  // Smash and Mama Put need Plus for every way in, challenges included, apart from their free
+  // taste (Smash's first wall, Mama Put's first two Yaba days).
   if (isPlusOnlySolo(p.data.gameId, p.data.mode) && (await soloFreePlays(user.id, p.data.gameId)).limited) {
     return { ok: false, error: `${soloGame(p.data.gameId)!.name} comes with Amah Plus.`, plusOnly: true };
   }

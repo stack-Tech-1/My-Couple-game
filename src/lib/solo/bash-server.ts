@@ -3,7 +3,7 @@ import { supabaseAdmin } from "@/lib/supabase/server";
 import { soloFreePlays } from "@/lib/plus/limits";
 import { WALLS, isBuilding, starsOfTakings, wallOfMode, type BuildingId } from "./games/bashwall";
 
-/** Everything the Bash Am home needs about one person. */
+/** Everything the Smash home needs about one person. */
 export type BashCareer = {
   /** Best stars per wall (index 0 is wall 1); 0 if not cleared yet. */
   wallStars: number[];

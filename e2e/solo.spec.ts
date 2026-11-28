@@ -101,7 +101,7 @@ test("solo: a challenge link brings someone new into a friend room, never the co
   }
 });
 
-test("solo: today's word, a bot game, and Fix Am with a picture from the admin", async ({ browser }) => {
+test("solo: today's word, a bot game, and Puzzle with a picture from the admin", async ({ browser }) => {
   const { a, b } = await pairedRoom(["Ada", "Bo"]);
   // A tiny picture, as if added in the admin.
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGP4z8Dw/z8DAwMDA8N/AAAj/gL+HWU8AAAAAElFTkSuQmCC", "base64");
@@ -140,7 +140,7 @@ test("solo: today's word, a bot game, and Fix Am with a picture from the admin",
       expect(await board.getByRole("gridcell", { name: /, (X|O)$/ }).count()).toBeGreaterThanOrEqual(2);
     }).toPass({ timeout: 20_000 });
 
-    // Fix Am: today's picture, 3×3.
+    // Puzzle: today's picture, 3×3.
     await page.goto("/solo/fix-am");
     await expect(page.getByText("Test Rock", { exact: true }).first()).toBeVisible();
     await page.getByRole("radio", { name: /3×3/ }).click();
