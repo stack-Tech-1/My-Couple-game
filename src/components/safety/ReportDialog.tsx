@@ -18,6 +18,7 @@ export function ReportDialog({
   onClose,
   partnerName,
   message,
+  memory,
   onBlockInstead,
   target,
 }: {
@@ -26,6 +27,8 @@ export function ReportDialog({
   partnerName: string;
   /** When reporting one message: its id and a short preview. */
   message?: { id: string; preview: string } | null;
+  /** When reporting one Memory Lane photo. */
+  memory?: { id: string; preview: string } | null;
   onBlockInstead?: () => void;
   /** Friend rooms: who is being reported, and where. Couple rooms leave this out (it's the partner). */
   target?: { roomId: string; userId: string };
@@ -48,7 +51,7 @@ export function ReportDialog({
   function submit() {
     if (!reason) return;
     start(async () => {
-      const input = { reason, details: details || undefined, messageId: message?.id };
+      const input = { reason, details: details || undefined, messageId: message?.id, memoryId: memory?.id };
       const res = target ? await reportMember({ ...input, roomId: target.roomId, reportedId: target.userId }) : await reportPartner(input);
       if (!res.ok) return void toast.error(res.error);
       setSent(true);
@@ -59,7 +62,7 @@ export function ReportDialog({
     <Modal
       open={open}
       onClose={close}
-      title={sent ? "Thank you for telling us" : message ? "Report this message" : `Report ${partnerName}`}
+      title={sent ? "Thank you for telling us" : memory ? "Report this photo" : message ? "Report this message" : `Report ${partnerName}`}
       description={sent ? undefined : `${partnerName} won't be told. We'll look at it and act if it breaks our rules.`}
     >
       {sent ? (
@@ -91,8 +94,8 @@ export function ReportDialog({
         </div>
       ) : (
         <div>
-          {message ? (
-            <blockquote className="mb-4 line-clamp-3 rounded-[12px] border-l-4 border-line-strong bg-raised px-3 py-2 text-[0.9rem]">{message.preview}</blockquote>
+          {message ?? memory ? (
+            <blockquote className="mb-4 line-clamp-3 rounded-[12px] border-l-4 border-line-strong bg-raised px-3 py-2 text-[0.9rem]">{(message ?? memory)!.preview}</blockquote>
           ) : null}
           <fieldset>
             <legend className="text-[0.82rem] font-semibold">What&apos;s wrong?</legend>

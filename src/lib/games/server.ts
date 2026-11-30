@@ -72,8 +72,18 @@ export async function getSnapshot(sessionId: string): Promise<SessionSnapshot> {
   ]);
   const session = sessionRow as SessionRow | null;
   if (!session || !session.players.includes(user.id) || !data) throw new ApiError(404, "That game has wandered off.");
-  const closing = isSpicy(session.game_id) && session.status === "active" ? !(await spicyUnlocked(session.room_id)) : false;
-  return { session, view: data.view, version: data.version as number, serverNow: Date.now(), ...(closing ? { closing } : {}) };
+  // After Dark locked: the game ends now, and no card leaves the server.
+  if (isSpicy(session.game_id) && !(await spicyUnlocked(session.room_id))) {
+    const { error } = await supabaseAdmin().rpc("close_after_dark_games", { p_room: session.room_id });
+    if (error) throw new ApiError(404, "That game has wandered off.");
+    const [{ data: s2 }, { data: v2 }] = await Promise.all([
+      supabase.from("game_sessions").select("*").eq("id", sessionId).maybeSingle(),
+      supabase.from("game_views").select("view, version").eq("session_id", sessionId).eq("user_id", user.id).maybeSingle(),
+    ]);
+    if (!s2 || !v2) throw new ApiError(404, "That game has wandered off.");
+    return { session: s2 as SessionRow, view: v2.view, version: v2.version as number, serverNow: Date.now() };
+  }
+  return { session, view: data.view, version: data.version as number, serverNow: Date.now() };
 }
 
 /**
@@ -265,6 +275,12 @@ export async function submitMove(sessionId: string, rawMove: unknown): Promise<S
     if (row.status !== "active") throw new ApiError(409, "This game is already over.");
     if (!secret) throw new ApiError(404, "That game has wandered off.");
 
+    // After Dark locked: no more moves, and the game ends now.
+    if (isSpicy(initial.game_id) && !(await spicyUnlocked(initial.room_id))) {
+      await admin.rpc("close_after_dark_games", { p_room: initial.room_id });
+      throw new ApiError(409, "This game is already over.");
+    }
+
     let result;
     try {
       result = runMove(logic, secret.state, rawMove, user.id, { now: Date.now(), ...(isWord ? { isWord } : {}) });
@@ -273,10 +289,7 @@ export async function submitMove(sessionId: string, rawMove: unknown): Promise<S
       throw e;
     }
 
-    let db = toDb(result.outcome);
-    if (isSpicy(initial.game_id) && db.status === "active" && !(await spicyUnlocked(initial.room_id))) {
-      db = { status: "finished", outcome: "complete", winner: null };
-    }
+    const db = toDb(result.outcome);
     const { data, error } = await admin.rpc("commit_game_move", {
       p_session: sessionId,
       p_expected_version: row.version,

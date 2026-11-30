@@ -2,6 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/design/Button";
 import { Icon } from "@/design/icons";
 import { cn } from "@/lib/cn";
@@ -100,14 +101,18 @@ export function AfterDarkShell({ hasPin, requirePin = true, children }: { hasPin
 
   return (
     <div className="relative">
-      <button
-        type="button"
-        onClick={() => quickExit(roomId)}
-        className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[85] flex items-center gap-2 rounded-full border border-line bg-raised px-4 py-2.5 text-[0.88rem] font-semibold shadow-[0_10px_30px_-12px_rgba(0,0,0,.6)]"
-        aria-label="Quick exit to the room (or press Escape twice)"
-      >
-        <Icon name="exit" size={16} /> Exit
-      </button>
+      {/* On the page itself, above the result pop-up: it must always be one tap away. */}
+      {passed === null ? null : createPortal(
+        <button
+          type="button"
+          onClick={() => quickExit(roomId)}
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-[120] flex items-center gap-2 rounded-full border border-line bg-raised px-4 py-2.5 text-[0.88rem] font-semibold shadow-[0_10px_30px_-12px_rgba(0,0,0,.6)]"
+          aria-label="Quick exit to the room (or press Escape twice)"
+        >
+          <Icon name="exit" size={16} /> Exit
+        </button>,
+        document.body,
+      )}
 
       <div className={cn("transition-[filter] duration-100", hidden && "discreet-blur")} aria-hidden={hidden || undefined}>
         {unlocked === null ? null : unlocked ? (

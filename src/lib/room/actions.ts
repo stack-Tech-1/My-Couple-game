@@ -6,6 +6,8 @@ import { friendlyError } from "@/lib/errors";
 import { getMyRooms, getUser } from "./server";
 import { purgeRoomMedia } from "@/lib/media/purge";
 import { TERMS_VERSION } from "@/lib/legal";
+import { ageFrom, isAdult } from "@/lib/safety/age";
+import { keepEvidence, recordAgeCheck } from "@/lib/safety/server";
 import { z } from "zod";
 import { HOUSE_RULES } from "@/games/houseRules";
 import { gameMeta } from "@/games/catalog";
@@ -35,12 +37,27 @@ const consent = () => {
   return { adult_confirmed_at: now, terms_version: TERMS_VERSION, terms_accepted_at: now };
 };
 
-export async function saveProfile(input: unknown, agreed?: unknown): Promise<ActionResult> {
+/** Checks a date of birth on the server. Null when it passed; otherwise what to answer. */
+async function failAge(userId: string, dob: unknown): Promise<ActionResult | null> {
+  const age = ageFrom(dob);
+  if (age === null) return { ok: false, error: "Please enter your real date of birth." };
+  try {
+    if (await recordAgeCheck(userId, isAdult(age))) return null;
+  } catch (e) {
+    return fail(e);
+  }
+  revalidatePath("/", "layout");
+  return { ok: false, error: "You can't use Amah. It's only for adults." };
+}
+
+export async function saveProfile(input: unknown, agreed?: unknown, dob?: unknown): Promise<ActionResult> {
   const parsed = profileInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   if (agreed !== true) return { ok: false, error: "Please confirm you're 18 or older and agree to the Terms and Privacy Policy." };
   const user = await getUser();
   if (!user) return fail("not signed in");
+  const stopped = await failAge(user.id, dob);
+  if (stopped) return stopped;
   const supabase = await supabaseServer();
   const { error } = await supabase
     .from("profiles")
@@ -282,6 +299,9 @@ export async function deleteAccount(confirmation: unknown): Promise<ActionResult
   const admin = supabaseAdmin();
   const { data: photos } = await admin.from("memories").select("path").eq("author_id", user.id);
   if (photos?.length) await admin.storage.from("memories").remove(photos.map((p) => p.path as string));
+  // After Dark games and answers sit in the shared room, so they go first.
+  const { error: wipeErr } = await admin.rpc("wipe_after_dark", { p_user: user.id });
+  if (wipeErr) return fail(wipeErr);
   // Every room they're in: couple and friend rooms (owners hand over to the longest-standing member).
   const { data: memberships } = await admin.from("room_members").select("room_id").eq("user_id", user.id);
   const roomIds = (memberships ?? []).map((m) => m.room_id as string);
@@ -302,13 +322,16 @@ export async function signOut(): Promise<ActionResult> {
   return { ok: true, data: null };
 }
 /** Existing accounts accepting the current Terms (and confirming 18+) when they change. */
-export async function acceptTerms(agreed: unknown): Promise<ActionResult> {
+export async function acceptTerms(agreed: unknown, dob?: unknown): Promise<ActionResult> {
   if (agreed !== true) return { ok: false, error: "Please tick the box to continue." };
   const user = await getUser();
   if (!user) return fail("not signed in");
+  const stopped = await failAge(user.id, dob);
+  if (stopped) return stopped;
   const { error } = await (await supabaseServer()).from("profiles").update(consent()).eq("id", user.id);
   if (error) return fail(error);
   revalidatePath("/room", "layout");
+  revalidatePath("/solo", "layout");
   return { ok: true, data: null };
 }
 
@@ -316,6 +339,8 @@ const reportInput = z.object({
   reason: z.enum(REPORT_REASONS),
   details: z.string().trim().max(1000, "Keep it under 1000 characters.").optional(),
   messageId: z.uuid().optional(),
+  /** A Memory Lane photo. */
+  memoryId: z.uuid().optional(),
 });
 
 /** Report your partner, optionally pointing at one of their messages. */
@@ -323,8 +348,9 @@ export async function reportPartner(input: unknown): Promise<ActionResult> {
   const parsed = reportInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
   const supabase = await supabaseServer();
-  const { error } = await supabase.rpc("file_report", { p_reason: parsed.data.reason, p_details: parsed.data.details ?? null, p_message: parsed.data.messageId ?? null });
+  const { data, error } = await supabase.rpc("file_report", { p_reason: parsed.data.reason, p_details: parsed.data.details ?? null, p_message: parsed.data.messageId ?? null, ...(parsed.data.memoryId ? { p_memory: parsed.data.memoryId } : {}) });
   if (error) return fail(error);
+  if (parsed.data.messageId || parsed.data.memoryId) await keepEvidence(data as string);
   return { ok: true, data: null };
 }
 
@@ -383,7 +409,7 @@ const friendReportInput = reportInput.extend({ roomId: z.uuid(), reportedId: z.u
 export async function reportMember(input: unknown): Promise<ActionResult> {
   const parsed = friendReportInput.safeParse(input);
   if (!parsed.success) return { ok: false, error: firstIssue(parsed.error) };
-  const { error } = await (await supabaseServer()).rpc("file_report", {
+  const { data, error } = await (await supabaseServer()).rpc("file_report", {
     p_reason: parsed.data.reason,
     p_details: parsed.data.details ?? null,
     p_message: parsed.data.messageId ?? null,
@@ -391,6 +417,7 @@ export async function reportMember(input: unknown): Promise<ActionResult> {
     p_reported: parsed.data.reportedId,
   });
   if (error) return fail(error);
+  if (parsed.data.messageId) await keepEvidence(data as string);
   return { ok: true, data: null };
 }
 

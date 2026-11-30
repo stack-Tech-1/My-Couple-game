@@ -9,6 +9,7 @@ import { Icon } from "@/design/icons";
 import { toast } from "@/design/toast";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { useRoom } from "@/lib/realtime/RoomProvider";
+import { ReportDialog } from "@/components/safety/ReportDialog";
 import { addMemory, answerMemory, deleteMemory } from "@/lib/romantic/actions";
 import type { Memory } from "@/lib/romantic/types";
 import { isDataSaverOn, photoEdge, useDataSaver } from "@/lib/dataSaver";
@@ -110,7 +111,7 @@ function AddMemory({ onDone }: { onDone: () => void }) {
           ))}
         </div>
         <TextField label="When was it? (optional)" type="date" value={takenOn} onChange={(e) => setTakenOn(e.target.value)} max={new Date().toISOString().slice(0, 10)} />
-        <p className="text-[0.8rem] text-muted">Photos stay private to your room. We strip location data before uploading.</p>
+        <p className="text-[0.8rem] text-muted">Photos stay private to your room. We strip location data before uploading. No nude or sexually explicit photos.</p>
         <div className="flex gap-3">
           <Button type="submit" variant="accent" loading={pending} disabled={!file || !prompt.trim()}>
             Add to the timeline
@@ -132,6 +133,7 @@ function Polaroid({ memory: m, me, partnerName, tilt }: { memory: Memory; me: st
   const canAnswer = !mine && !m.answer;
   const { active: saver } = useDataSaver();
   const [reveal, setReveal] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   return (
     <motion.figure initial={{ opacity: 0, y: 20, rotate: 0 }} whileInView={{ opacity: 1, y: 0, rotate: tilt }} viewport={{ once: true, margin: "-40px" }} className="relative bg-[#fbf7f1] p-3 pb-5 text-ink shadow-[0_18px_40px_-24px_rgba(28,20,22,.55)]">
@@ -194,7 +196,14 @@ function Polaroid({ memory: m, me, partnerName, tilt }: { memory: Memory; me: st
         >
           <Icon name="close" size={14} />
         </button>
-      ) : null}
+      ) : (
+        <>
+          <button type="button" onClick={() => setReporting(true)} className="mt-3 px-1 text-[0.78rem] font-semibold text-[#57474a] underline underline-offset-2">
+            Report this photo
+          </button>
+          <ReportDialog open={reporting} onClose={() => setReporting(false)} partnerName={partnerName} memory={{ id: m.id, preview: m.prompt }} />
+        </>
+      )}
     </motion.figure>
   );
 }

@@ -14,6 +14,7 @@ import { addCustomCard, deleteCustomCard, setAgeConfirmed, setMatchMode, setMaxH
 import type { AfterDarkState } from "@/lib/afterdark/server";
 import { gamesIn } from "@/games/catalog";
 import { GameArt } from "@/games/GameArt";
+import { DeleteAfterDark } from "./DeleteAfterDark";
 import { HEAT_LABEL, type Heat } from "@/content/after-dark";
 
 const DECKS = [
@@ -129,6 +130,12 @@ export function AfterDarkHub({ state: server }: { state: AfterDarkState }) {
       </section>
 
       {state.unlocked ? <CustomCards cards={state.customCards} me={bundle.me.profile.id} /> : null}
+
+      <section aria-labelledby="ad-data-h" className="mt-12 border-t-[1.5px] border-line-strong pt-5">
+        <h2 id="ad-data-h" className="eyebrow mb-2 text-muted">Your data</h2>
+        <p className="mb-4 text-[0.9rem] text-muted">Closing After Dark keeps your picks and cards, stored privately, in case you open it again. Delete them any time.</p>
+        <DeleteAfterDark />
+      </section>
     </div>
   );
 }

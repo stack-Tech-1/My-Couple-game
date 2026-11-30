@@ -9,6 +9,7 @@ const KNOWN: [RegExp, string][] = [
   [/plus limit: photos/i, "Memory Lane holds 5 photos on the free plan. Amah Plus has no limit."],
   [/plus limit: sealed notes/i, "You can have 3 sealed notes waiting on the free plan. Amah Plus has no limit."],
   [/plus required/i, "That's part of Amah Plus. Start a free trial or pick a plan from any Plus game."],
+  [/age check failed/i, "You can't use Amah. It's only for adults."],
   [/only the owner/i, "Only the room's owner can do that."],
   [/only in a couple room/i, "That's only for couple rooms."],
   [/leave the room instead/i, "To remove yourself, leave the room from its settings."],

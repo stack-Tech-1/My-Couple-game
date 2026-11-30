@@ -7,18 +7,20 @@ import { ThemeSync } from "@/components/ThemeSync";
 import { getMyProfile } from "@/lib/room/server";
 import { NewsProvider } from "@/design/Selvedge";
 import { tickerNews } from "@/lib/engage/ticker.server";
+import { AgeBlocked } from "@/components/safety/AgeBlocked";
+import { myAgeCheck } from "@/lib/safety/server";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
   if (!publicEnv()) return <NotConfigured />;
-  const [profile, news] = await Promise.all([getMyProfile(), tickerNews()]);
+  const [profile, news, age] = await Promise.all([getMyProfile(), tickerNews(), myAgeCheck()]);
   return (
     <Providers>
       <ThemeSync account={profile?.theme ?? null} />
       {/* The strip under each page's title carries the admin's news inside the app. */}
       <NewsProvider news={news}>
-        <div className="relative z-[1] min-h-dvh">{children}</div>
+        <div className="relative z-[1] min-h-dvh">{age === "failed" ? <AgeBlocked /> : children}</div>
       </NewsProvider>
     </Providers>
   );

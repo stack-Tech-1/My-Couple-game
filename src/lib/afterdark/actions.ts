@@ -20,6 +20,18 @@ const done = (roomId: string): ActionResult => {
   return { ok: true, data: null };
 };
 
+/** Deletes everything After Dark holds about me, open or closed, and withdraws my consent. */
+export async function deleteMyAfterDark(): Promise<ActionResult> {
+  try {
+    const { error } = await (await supabaseServer()).rpc("delete_my_after_dark");
+    if (error) return fail(error);
+    revalidatePath("/room", "layout");
+    return { ok: true, data: null };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 /** 18+ confirmation: a checkbox. Only the timestamp is stored. Withdrawing it also opts you out. */
 export async function setAgeConfirmed(confirmed: unknown): Promise<ActionResult> {
   if (typeof confirmed !== "boolean") return { ok: false, error: "That didn't work." };

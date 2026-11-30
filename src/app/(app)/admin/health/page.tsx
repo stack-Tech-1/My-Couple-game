@@ -8,6 +8,7 @@ const CHECKS: { key: string; name: string; about: string; staleHours: number | n
   { key: "paystack_webhook_rejected", name: "Forged payment messages", about: "Requests pretending to be Paystack. They're ignored; a few now and then is nothing to worry about.", staleHours: null },
   { key: "daily_job", name: "Daily job", about: "Runs every morning at 7am Lagos time. If it hasn't run in over a day, check CRON_SECRET in Vercel.", staleHours: 26 },
   { key: "daily_plus_reminders", name: "Plus reminders", about: "Reminders before Plus runs out.", staleHours: 26 },
+  { key: "daily_retention", name: "Old reports deleted", about: "Reports and feedback older than two years.", staleHours: 26 },
   { key: "daily_birthdays", name: "Birthday heads-ups", about: "Three days before, and on the day.", staleHours: 26 },
   { key: "daily_early_month", name: "Early users' free month", about: "Hands out the thank-you month around launch day.", staleHours: 26 },
 ];

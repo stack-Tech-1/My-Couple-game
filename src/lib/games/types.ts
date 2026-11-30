@@ -22,8 +22,6 @@ export type SessionSnapshot = {
   view: unknown;
   version: number;
   serverNow?: number;
-  /** After Dark only: a partner opted out; the current card finishes, then the session ends. */
-  closing?: boolean;
 };
 
 export const createSessionBody = z.object({

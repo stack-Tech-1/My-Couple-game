@@ -182,7 +182,7 @@ export function StickerTray({ roomId, me, onPick }: { roomId: string; me: string
         ) : (
           <>
             {grid(ours.map(toMedia), ours)}
-            {!ours.length ? <p className="pt-4 text-center text-[0.82rem] text-muted">Turn any photo into a sticker only the two of you can use. Animated GIFs work too.</p> : null}
+            {!ours.length ? <p className="pt-4 text-center text-[0.82rem] text-muted">Turn any photo into a sticker only the two of you can use. Animated GIFs work too. Nothing nude or sexually explicit.</p> : null}
           </>
         )}
       </div>

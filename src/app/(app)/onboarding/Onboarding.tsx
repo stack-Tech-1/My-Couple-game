@@ -14,6 +14,7 @@ import { setSoloHome } from "@/lib/solo/home-actions";
 import { NewRoomForm } from "@/components/friends/NewRoomForm";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import type { Profile } from "@/lib/room/types";
+import { DobFields, EMPTY_DOB, readDob } from "@/components/safety/DobFields";
 import { track } from "@/lib/analytics";
 import { PageBackdrop } from "@/components/room/HomeBackdrop";
 import { PAGE_LOOKS } from "@/games/look";
@@ -29,13 +30,17 @@ export function Onboarding({ profile, startAt, next }: { profile: Profile; start
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [agreed, setAgreed] = useState(false);
+  const [dob, setDob] = useState(EMPTY_DOB);
 
   function submitYou(e: FormEvent) {
     e.preventDefault();
     setError(null);
     start(async () => {
-      const res = await saveProfile({ display_name: name, avatar_key: motif, avatar_hue: hue }, agreed);
-      if (!res.ok) return setError(res.error);
+      const res = await saveProfile({ display_name: name, avatar_key: motif, avatar_hue: hue }, agreed, readDob(dob));
+      if (!res.ok) {
+        setError(res.error);
+        return router.refresh();
+      }
       track("onboarding_profile_saved");
       if (next) return router.push(next);
       setStep("room");
@@ -79,7 +84,10 @@ export function Onboarding({ profile, startAt, next }: { profile: Profile; start
 
             <AvatarPicker motif={motif} hue={hue} onMotif={setMotif} onHue={setHue} />
 
-            <label className="glass mt-8 flex cursor-pointer items-start gap-3 rounded-[16px] p-4">
+            <div className="glass mt-8 rounded-[16px] p-4">
+              <DobFields value={dob} onChange={setDob} />
+            </div>
+            <label className="glass mt-4 flex cursor-pointer items-start gap-3 rounded-[16px] p-4">
               <input type="checkbox" required checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent)]" />
               <span className="text-[0.92rem] leading-snug">
                 I&apos;m 18 or older, and I agree to the{" "}
@@ -89,7 +97,7 @@ export function Onboarding({ profile, startAt, next }: { profile: Profile; start
             </label>
 
             {error ? <p role="alert" className="mt-6 font-medium text-accent-ink">{error}</p> : null}
-            <Button type="submit" size="lg" className="mt-auto w-full sm:mt-12" loading={pending} iconRight="arrowRight" disabled={!agreed}>
+            <Button type="submit" size="lg" className="mt-8 w-full sm:mt-12" loading={pending} iconRight="arrowRight" disabled={!agreed || !readDob(dob)}>
               {next ? "Continue to your invite" : "Next: your room"}
             </Button>
           </motion.form>

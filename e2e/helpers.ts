@@ -49,6 +49,12 @@ export async function makeUser(tag: string, opts: { plus?: boolean } = {}) {
   return { id: data.user.id, email };
 }
 
+/** Passed the age check, as if they'd entered an adult's date of birth. */
+export async function passAge(...ids: string[]) {
+  const { error } = await admin.from("age_checks").upsert(ids.map((user_id) => ({ user_id, passed: true })));
+  if (error) throw error;
+}
+
 /** A day of Plus, as if given by the Amah team. */
 export async function givePlus(userId: string) {
   const now = Date.now();
@@ -83,6 +89,7 @@ export async function pairedRoom(names: [string, string], opts: { plus?: boolean
   // tour: "done" and toured_games keep the welcome and game tours out of the way; their own tests turn them back on.
   await ca.from("profiles").update({ display_name: names[0], avatar_key: "fig", avatar_hue: 12, onboarded_at: now, tour: "done", toured_games: ALL_TOURED, ...agreed }).eq("id", a.id);
   await cb.from("profiles").update({ display_name: names[1], avatar_key: "moon", avatar_hue: 200, onboarded_at: now, tour: "done", toured_games: ALL_TOURED, ...agreed }).eq("id", b.id);
+  await passAge(a.id, b.id);
   const { data: room, error } = await ca.rpc("create_room", { room_name: "E2E" });
   if (error) throw error;
   const { error: joinErr } = await cb.rpc("join_room", { code: room.invite_code });
@@ -96,6 +103,7 @@ export async function onboardedUser(name: string, avatar = "fig", opts: { plus?:
   const c = await clientAs(u.email);
   const now = new Date().toISOString();
   await c.from("profiles").update({ display_name: name, avatar_key: avatar, avatar_hue: 40, onboarded_at: now, tour: "done", toured_games: ALL_TOURED, adult_confirmed_at: now, terms_version: TERMS_VERSION, terms_accepted_at: now }).eq("id", u.id);
+  await passAge(u.id);
   return { ...u, c };
 }
 

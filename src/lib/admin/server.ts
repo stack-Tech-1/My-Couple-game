@@ -1,4 +1,5 @@
 import "server-only";
+import { SPICY_IDS } from "@/games/after-dark/logic";
 import { cache } from "react";
 import { notFound, redirect } from "next/navigation";
 import type { User } from "@supabase/supabase-js";
@@ -120,6 +121,8 @@ async function lastGamesFor(rows: { id: string; user_id: string | null; created_
         .from("game_sessions")
         .select("game_id, status, created_at")
         .contains("players", [r.user_id])
+        // After Dark never shows up in the team's tools.
+        .not("game_id", "in", `(${SPICY_IDS.join(",")})`)
         .lte("created_at", r.created_at)
         .order("created_at", { ascending: false })
         .limit(1)
@@ -190,19 +193,28 @@ export type AdminReport = {
   reason: string;
   details: string | null;
   message_snapshot: { kind?: string; body?: string | null; created_at?: string } | null;
+  /** A copy of the reported photo, voice note or sticker is kept. */
+  has_evidence: boolean;
+  /** The age check blocked the reported account. */
+  age_blocked: boolean;
   status: string;
   admin_note: string | null;
   created_at: string;
 };
 
 export async function listReports(status: string): Promise<AdminReport[]> {
-  let q = supabaseAdmin().from("reports").select("id, reporter_id, reported_id, reason, details, message_snapshot, status, admin_note, created_at").order("created_at", { ascending: false }).limit(100);
+  let q = supabaseAdmin().from("reports").select("id, reporter_id, reported_id, reason, details, message_snapshot, evidence_path, status, admin_note, created_at").order("created_at", { ascending: false }).limit(100);
   if (status !== "all") q = q.eq("status", status);
   const { data } = await q;
-  const rows = (data ?? []) as (Omit<AdminReport, "reporter_email" | "reported_email"> & { reporter_id: string | null })[];
+  const rows = (data ?? []) as (Omit<AdminReport, "reporter_email" | "reported_email" | "has_evidence" | "age_blocked"> & { reporter_id: string | null; evidence_path: string | null })[];
   const emails = await emailsFor(rows.flatMap((r) => [r.reporter_id, r.reported_id]));
-  return rows.map(({ reporter_id, ...r }) => ({
+  const ids = [...new Set(rows.filter((r) => r.reason === "underage" && r.reported_id).map((r) => r.reported_id!))];
+  const { data: failed } = ids.length ? await supabaseAdmin().from("age_checks").select("user_id").in("user_id", ids).eq("passed", false) : { data: [] };
+  const blocked = new Set((failed ?? []).map((f) => f.user_id as string));
+  return rows.map(({ reporter_id, evidence_path, ...r }) => ({
     ...r,
+    has_evidence: !!evidence_path,
+    age_blocked: !!r.reported_id && blocked.has(r.reported_id),
     reporter_email: reporter_id ? (emails.get(reporter_id) ?? null) : null,
     reported_email: r.reported_id ? (emails.get(r.reported_id) ?? null) : null,
   }));

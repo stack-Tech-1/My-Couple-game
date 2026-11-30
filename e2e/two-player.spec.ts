@@ -26,6 +26,9 @@ test("two partners pair up and play Connect Four live", async ({ browser }) => {
     await pa.getByLabel("Your name").fill("Ada");
     // Can't continue without confirming 18+ and accepting the Terms.
     await expect(pa.getByRole("button", { name: "Next: your room" })).toBeDisabled();
+    await pa.getByLabel("Day of birth").selectOption("5");
+    await pa.getByLabel("Month of birth").selectOption({ label: "June" });
+    await pa.getByLabel("Year of birth").selectOption("1995");
     await pa.getByRole("checkbox", { name: /18 or older/ }).check();
     await pa.getByRole("button", { name: "Next: your room" }).click();
     await pa.getByLabel("Room name").fill("The Den");
@@ -58,6 +61,9 @@ test("two partners pair up and play Connect Four live", async ({ browser }) => {
     await pb.goto(await signInPath(b.email, `/join/${code}`));
     await expect(pb).toHaveURL(/\/onboarding\?next=/);
     await pb.getByLabel("Your name").fill("Bo");
+    await pb.getByLabel("Day of birth").selectOption("5");
+    await pb.getByLabel("Month of birth").selectOption({ label: "June" });
+    await pb.getByLabel("Year of birth").selectOption("1995");
     await pb.getByRole("checkbox", { name: /18 or older/ }).check();
     await pb.getByRole("button", { name: "Continue to your invite" }).click();
     await expect(pb.getByText(/saved you a seat in/)).toBeVisible();

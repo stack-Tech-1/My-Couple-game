@@ -15,7 +15,7 @@ export default function Terms() {
       summary={
         <ul>
           <li>Amah is a private game room for adults: a couple room for two, and friend rooms for up to eight. You must be {MIN_AGE} or older.</li>
-          <li>Be kind to the people in your rooms and honest with us. No harassment, no illegal content, no sharing intimate images of anyone without their consent.</li>
+          <li>Be kind to the people in your rooms and honest with us. No harassment, no illegal content, and no nude or sexually explicit photos, stickers or voice notes.</li>
           <li>What you create stays yours. You let us store and show it to the people in that room so Amah can work.</li>
           <li>After Dark is optional, adults-only, and opens only when both of you say yes.</li>
           <li>Amah has a free plan and a paid plan, Amah Plus. Card plans renew until you cancel, and you can cancel any time in Settings. Until Amah Plus opens, everything is free.</li>
@@ -49,7 +49,8 @@ export default function Terms() {
       <p>You agree not to use Amah to:</p>
       <ul>
         <li>harass, threaten, blackmail, stalk or abuse anyone, or pressure your partner or anyone in your rooms into anything;</li>
-        <li>share sexual or intimate images or videos of anyone without their consent, or any sexual content involving a person under 18 (we report this to the authorities);</li>
+        <li>upload or share nude, sexually explicit or intimate photos, videos, stickers or voice notes, of anyone, even with their consent;</li>
+        <li>share intimate content of anyone without their consent, or any sexual content involving a person under 18 (we report this to the authorities);</li>
         <li>share content that is unlawful in Nigeria, including content prohibited by the Cybercrimes (Prohibition, Prevention, etc.) Act 2015, or content that is hateful, or promotes violence or self-harm;</li>
         <li>impersonate someone, or use someone else&apos;s account or email without permission;</li>
         <li>send spam, scams, malware, or advertising;</li>
@@ -61,7 +62,8 @@ export default function Terms() {
       <h2>4. After Dark (18+)</h2>
       <ul>
         <li>After Dark contains suggestive content for adults. At the Fire heat level, which both of you must choose, some cards are sexually explicit. It is off by default and opens only when <strong>both</strong> members of a room have each confirmed they are {MIN_AGE}+ and chosen to opt in on their own device.</li>
-        <li>Consent matters more than any game. Either of you can skip any card, end any game, or switch After Dark off at any time, and that locks it for both of you. No one is ever required to do anything.</li>
+        <li>Consent matters more than any game. Either of you can skip any card, end any game, or switch After Dark off at any time. That locks it for both of you and ends any After Dark game in progress. No one is ever required to do anything.</li>
+        <li>Custom cards are text only, private to the two of you, and follow the same rules as everything else in section 3.</li>
         <li>Content in After Dark is meant for two consenting adults in a relationship. Do not use it to pressure anyone, and do not record or share what happens without your partner&apos;s consent.</li>
         <li>See our <Link prefetch={false} href="/adults" className="underline underline-offset-2">18+ notice</Link>.</li>
       </ul>

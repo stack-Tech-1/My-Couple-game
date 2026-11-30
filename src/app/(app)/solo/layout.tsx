@@ -4,6 +4,8 @@ import type { ReactNode } from "react";
 import { Logo } from "@/design/Logo";
 import { SoloBar } from "@/components/solo/SoloBar";
 import { soloContext } from "@/lib/solo/context";
+import { TermsGate } from "@/components/room/TermsGate";
+import { termsStatus } from "@/lib/safety/server";
 import { SoloLimitsProvider } from "@/components/solo/SoloLimits";
 
 export const metadata: Metadata = { title: "Solo" };
@@ -12,8 +14,10 @@ export const dynamic = "force-dynamic";
 /** Solo works with or without a room: its own light header, a way back to your room if you have one. */
 export default async function SoloLayout({ children }: { children: ReactNode }) {
   const ctx = await soloContext();
+  const terms = await termsStatus(ctx.user.id);
   return (
     <>
+      {terms !== "ok" ? <TermsGate firstTime={terms === "first"} /> : null}
       <header className="sticky top-0 z-40 border-b border-line bg-bg">
         <div className="mx-auto flex h-16 max-w-3xl items-center gap-2 px-3 sm:px-8">
           <Link prefetch={false} href="/solo" aria-label="Solo home">

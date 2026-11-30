@@ -91,14 +91,12 @@ test("after dark: consent, PIN, heat cap, discretion, skip, opt-out and quick ex
     await expect(pa.locator(".discreet-blur")).toHaveCount(1);
     await pa.evaluate(() => window.dispatchEvent(new Event("focus")));
 
-    // Bo opts out mid-card (from settings, no PIN). The current card finishes, then it ends, neutrally.
+    // Bo opts out mid-card (from settings, no PIN). It ends at once on both phones, neutrally, with no card left.
     const pbSettings = await ctxB.newPage();
     await pbSettings.goto(`/room/${roomId}/settings`);
     await pbSettings.getByRole("switch", { name: "After Dark open from my side" }).click();
     await expect(pbSettings.getByText("Closed.")).toBeVisible();
-    await pa.reload();
-    await expect(pa.getByText("This session will end after this card.")).toBeVisible();
-    await pa.getByRole("button", { name: "Done" }).click();
+    await expect(pa.locator("article p.display")).toHaveCount(0);
     await expect(pa.locator("#result-title")).toHaveText("Session ended.");
     await expect(pb.locator("#result-title")).toHaveText("Session ended.");
     const { data: s } = await admin.from("game_sessions").select("status, outcome").eq("id", sessionId).single();

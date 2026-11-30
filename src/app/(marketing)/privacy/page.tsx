@@ -16,7 +16,7 @@ export default function Privacy() {
         <ul>
           <li>Amah is run by {OPERATOR.name}, a registered Nigerian business. We are the data controller.</li>
           <li>We collect what the app needs to work: your email, the name and avatar you choose, your room, and what you create and play inside it.</li>
-          <li>What you share in a room is visible only to the people in that room: your partner in a couple room, or the members of a friend room. Our team does not read your messages, notes, answers, photos or voice notes, except when you report something to us or the law requires it.</li>
+          <li>What you share in a room is visible only to the people in that room: your partner in a couple room, or the members of a friend room. Our team does not read your messages, notes, answers, photos or voice notes, except when something is reported to us or the law requires it.</li>
           <li>We never sell your data and we don&apos;t show ads.</li>
           <li>After Dark choices can reveal information about your sex life, which the law treats as sensitive. We only process it with your explicit consent, and you can withdraw it at any time.</li>
           <li>You can see, download, correct or delete your data. Deleting your account deletes what you created.</li>
@@ -40,7 +40,7 @@ export default function Privacy() {
       <h3>Information you give us</h3>
       <ul>
         <li><strong>Account:</strong> your email address, used to sign you in with a one-time link, or the name and email Google shares if you sign in with Google.</li>
-        <li><strong>Profile:</strong> the display name, avatar and colour you choose, and your confirmation that you are {MIN_AGE} or older.</li>
+        <li><strong>Profile:</strong> the display name, avatar and colour you choose, and your confirmation that you are {MIN_AGE} or older. We ask for your date of birth to check your age. We don&apos;t keep the date, only whether the check passed and when.</li>
         <li><strong>Your rooms:</strong> each room&apos;s name and kind, who is in it (and, for friend rooms, who owns it), invite codes, room settings (like house rules), the room you opened last, and anyone you have blocked.</li>
         <li>
           <strong>What you create and play:</strong> game moves and results, Daily Question answers, chat messages, voice notes, stickers you make, love notes,
@@ -50,7 +50,7 @@ export default function Privacy() {
           <strong>After Dark (optional, 18+):</strong> your age confirmation and opt-in, your heat limit, a hashed (scrambled) PIN, custom cards you write and your
           Fantasy Match picks. See section 5.
         </li>
-        <li><strong>Feedback, reports and support:</strong> what you send us, and when you report a message, a copy of that message.</li>
+        <li><strong>Feedback, reports and support:</strong> what you send us, and when you report a message, photo, voice note or sticker, a copy of it.</li>
         <li><strong>Preferences:</strong> theme, sounds, data-saver mode, announcement emails and notification settings.</li>
         <li>
           <strong>Amah Plus and payments:</strong> which plan you chose, who your seats went to, when Plus starts and ends, the amount, the payment reference, how
@@ -118,16 +118,17 @@ export default function Privacy() {
       <ul>
         <li><strong>People in your friend rooms</strong> see your name and avatar, your messages, voice notes and stickers in that room&apos;s chat, the games you play there and their results. They never see anything from your couple room.</li>
         <li><strong>Your partner</strong> sees what you share in your couple room: your name and avatar, your moves, messages, voice notes, notes and photos. That is the point of Amah. Some things stay hidden from them by design, such as your Daily Question answer until they answer too, your hand in card games, sealed notes before their date, and Fantasy Match picks that don&apos;t match.</li>
-        <li><strong>Our team</strong> can see account facts (email, name, sign-up date, last activity, whether you are paired), counts and anything you send us directly. Our tools are built so that we do not see your room&apos;s content. The exceptions are a message you report (we see that message and its context) and where the law requires access.</li>
+        <li><strong>Our team</strong> can see account facts (email, name, sign-up date, last activity, whether you are paired), counts and anything you send us directly. Our tools are built so that we do not see your room&apos;s content. The exceptions are something a member reports (we see a copy of that message, photo, voice note or sticker) and where the law requires access.</li>
         <li><strong>No one else</strong> in Amah can see your room.</li>
       </ul>
 
       <h2>5. After Dark and sensitive data</h2>
       <p>
-        After Dark is an optional section for adults. Your choices there (opting in, your heat limit, custom cards and Fantasy Match picks) can reveal information
+        After Dark is an optional section for adults. Your choices there (opting in, your heat limit, custom cards, Fantasy Match picks, and the games you play there with their moves and answers) can reveal information
         about your sex life, which the NDPA treats as <strong>sensitive personal data</strong>. We process it only with your explicit consent, which you give
-        when you opt in on your own phone. You can withdraw consent at any time by switching After Dark off. That locks it for both of you. Your custom cards and
-        picks stay stored privately so they are there if you both opt in again, and you can delete them yourself or ask us to.
+        when you opt in on your own phone. You can withdraw consent at any time by switching After Dark off. That locks it for both of you and ends any After Dark game in progress. Your custom cards,
+        picks and past games stay stored privately so they are there if you both opt in again. You can delete all of it yourself at any time, open or closed, with
+        &ldquo;Delete my After Dark data&rdquo; in Settings, or ask us to. Games you played together are deleted for both of you.
       </p>
       <p>
         Fantasy Match is designed so your partner only ever sees the items you <em>both</em> picked. Your other picks are never shown to them, and they are not
@@ -193,6 +194,8 @@ export default function Privacy() {
       <ul>
         <li><strong>Account and profile:</strong> until you delete your account.</li>
         <li><strong>Room content</strong> (messages, voice notes, notes, photos, answers, game history): while your room exists. If you leave a couple room, your partner keeps the room and its shared history. If you leave a friend room, the others keep it, including messages you sent there. When the last person leaves any room, the room and its content are deleted. If you delete your account, what you created is deleted.</li>
+        <li><strong>After Dark data:</strong> until you delete it in Settings or delete your account, or, if sooner, until the room it belongs to is deleted. Deleting your account also deletes every After Dark game you played.</li>
+        <li><strong>Age check:</strong> whether it passed, and when, until you delete your account. Never the date itself.</li>
         <li><strong>Reports and feedback:</strong> up to 2 years, so we can handle repeat problems, then deleted.</li>
         <li><strong>Payment records:</strong> 6 years after the payment, because tax and accounting law requires it, even if you delete your account (the link to your account is removed).</li>
         <li><strong>Free-trial records:</strong> the scrambled email is kept after you delete your account, so the same email can&apos;t start another trial. It can&apos;t be turned back into your address.</li>
@@ -226,7 +229,7 @@ export default function Privacy() {
         <li>Photos and voice notes are stored privately and opened through short-lived signed links.</li>
         <li>Your After Dark PIN is stored only as a scrambled hash.</li>
         <li>All traffic is encrypted in transit (HTTPS), and our providers encrypt stored data.</li>
-        <li>Admin access is limited, checked on every action, and never includes room content.</li>
+        <li>Admin access is limited, checked on every action, and never includes room content, except a copy of something that was reported. Opening a reported file is logged.</li>
       </ul>
       <p>
         No system is perfectly secure. If a personal data breach is likely to put your rights at risk, we will notify the Nigeria Data Protection Commission within
@@ -235,7 +238,7 @@ export default function Privacy() {
 
       <h2>11. Age limit</h2>
       <p>
-        Amah is only for people aged <strong>{MIN_AGE} or over</strong>, and everyone confirms this when they set up their profile. We do not knowingly collect data
+        Amah is only for people aged <strong>{MIN_AGE} or over</strong>, and everyone gives their date of birth and confirms this before using Amah. An account whose date of birth is under {MIN_AGE} is blocked. We do not knowingly collect data
         from anyone younger. If we learn that an account belongs to someone under {MIN_AGE}, we will delete it. If you believe a child is using Amah, tell us at {mail}.
       </p>
 

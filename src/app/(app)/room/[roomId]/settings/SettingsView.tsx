@@ -28,6 +28,7 @@ import type { PushPrefs } from "@/lib/push/types";
 import type { FeedbackThread } from "@/lib/feedback/types";
 import { afterDarkOpen } from "@/lib/room/afterDark";
 import { setOptIn } from "@/lib/afterdark/actions";
+import { DeleteAfterDark } from "@/components/afterdark/DeleteAfterDark";
 import { PageBackdrop } from "@/components/room/HomeBackdrop";
 import { PAGE_LOOKS } from "@/games/look";
 import { LEAVE_REASONS, type LeaveReason } from "@/lib/plus/plans";
@@ -210,7 +211,7 @@ export function SettingsView({ announcementEmails, feedback, push }: { announcem
           <div className="mt-4 border-t border-line">
             <Toggle
               label="After Dark open from my side"
-              description="Switch off to close it for both of you, instantly. Any card in progress finishes first. No PIN needed, no reason given."
+              description="Switch off to close it for both of you, instantly. Any game in progress ends. No PIN needed, no reason given."
               checked
               onChange={() => start(async () => {
                 const r = await setOptIn(false);
@@ -224,6 +225,9 @@ export function SettingsView({ announcementEmails, feedback, push }: { announcem
         <Link prefetch={false} href={`/room/${room.id}/after-dark`} className="mt-4 inline-flex items-center gap-1.5 font-semibold underline underline-offset-4">
           {me.member.spicy_opt_in ? "Manage After Dark" : "How After Dark works"} <Icon name="arrowRight" size={16} />
         </Link>
+        <div className="mt-5">
+          <DeleteAfterDark />
+        </div>
       </Section>
       )}
 

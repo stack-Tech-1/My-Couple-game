@@ -7,6 +7,7 @@ import { isKind, KINDS } from "@/lib/content/catalog";
 import { sendFeedbackReplyEmail } from "@/lib/email/send";
 import { FEEDBACK_STATUSES, REPORT_STATUSES } from "@/lib/feedback/types";
 import type { ActionResult } from "@/lib/room/types";
+import { evidenceUrl } from "@/lib/safety/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { currentAdmin } from "./server";
 import { audit } from "./audit";
@@ -103,6 +104,35 @@ export async function updateReport(id: unknown, patch: unknown): Promise<ActionR
     const resolved = p.status === "resolved" || p.status === "dismissed";
     const { error } = await supabaseAdmin().from("reports").update({ ...p, ...(p.status ? { resolved_at: resolved ? new Date().toISOString() : null } : {}) }).eq("id", rid);
     return error ? fail(error) : done();
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** A five-minute link to the reported photo, voice note or sticker. Every look is logged. */
+export async function viewEvidence(id: unknown): Promise<ActionResult<{ url: string; kind: string }>> {
+  try {
+    const me = await guard();
+    const rid = z.uuid().parse(id);
+    const { data } = await supabaseAdmin().from("reports").select("evidence_path, message_snapshot").eq("id", rid).single();
+    const url = data?.evidence_path ? await evidenceUrl(data.evidence_path as string) : null;
+    if (!url) return { ok: false, error: "That file isn't available any more." };
+    await audit(me, "report.evidence", rid);
+    return { ok: true, data: { url, kind: (data!.message_snapshot as { kind?: string } | null)?.kind ?? "" } };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** Someone typed the wrong date of birth: clears the block, so they're asked again. */
+export async function clearAgeBlock(userId: unknown): Promise<ActionResult> {
+  try {
+    const me = await guard();
+    const uid = z.uuid().parse(userId);
+    const { error } = await supabaseAdmin().from("age_checks").delete().eq("user_id", uid).eq("passed", false);
+    if (error) return fail(error);
+    await audit(me, "age.clear", uid);
+    return done();
   } catch (e) {
     return fail(e);
   }

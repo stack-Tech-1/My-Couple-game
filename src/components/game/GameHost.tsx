@@ -75,7 +75,6 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
           const snap = await gameApi.snapshot(sessionId);
           sample(t0, snap.serverNow);
           store.getState().accept(snap);
-          setClosing(!!snap.closing);
         } catch {
           // stay on what we have; the banner already explains connectivity issues
         }
@@ -96,9 +95,6 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
     setWhere(spicy ? { where: "afterdark" } : { where: "game", gameId: session.game_id, sessionId });
     return () => setWhere({ where: "home" });
   }, [setWhere, session.game_id, sessionId, spicy]);
-
-  // A partner opted out of After Dark: this card finishes, then the session ends. No reason shown.
-  const [closing, setClosing] = useState(!!initial.closing);
 
   // Realtime: my projection and the session row. RLS means I only ever receive my own view.
   useEffect(() => {
@@ -290,13 +286,9 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
           {readers.map((id) => names[id] ?? "Someone").join(" and ")} {readers.length > 1 ? "are" : "is"} reading how to play…
         </p>
       ) : null}
-      {closing && session.status === "active" ? (
-        <p role="status" className="mb-5 rounded-[14px] border border-line bg-sunk px-4 py-3 text-center text-[0.9rem]">
-          This session will end after this card.
-        </p>
-      ) : null}
       <div className={cn("@container", meta.category !== "spicy" && "glass rounded-[28px] px-3 py-5 sm:px-6 sm:py-8")}>
-      <Component view={view} me={me} partner={partner} names={names} sendMove={sendMove} pending={pending} broadcast={broadcast} sound={sound} clock={clock} />
+      {/* A finished After Dark game leaves no card on the screen. */}
+      {spicy && session.status !== "active" ? null : <Component view={view} me={me} partner={partner} names={names} sendMove={sendMove} pending={pending} broadcast={broadcast} sound={sound} clock={clock} />}
       </div>
 
       {session.status !== "active" ? <ResultSheet session={session} me={me} names={names} /> : null}

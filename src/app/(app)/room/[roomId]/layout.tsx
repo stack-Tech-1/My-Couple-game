@@ -12,7 +12,7 @@ import { GameFlagsProvider } from "@/lib/games/FlagsProvider";
 import { getGameFlags } from "@/lib/games/flags.server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { TermsGate } from "@/components/room/TermsGate";
-import { TERMS_VERSION } from "@/lib/legal";
+import { termsStatus } from "@/lib/safety/server";
 import { unreadReplies } from "@/lib/feedback/server";
 import { Heartbeat } from "@/components/room/Heartbeat";
 import { TabBar } from "@/components/room/TabBar";
@@ -38,13 +38,6 @@ function forMe(list: (Announcement & { audience: string })[], bundle: RoomBundle
     .filter((a) => a.audience === "all" || (a.audience === "plus" && plus) || (a.audience === "free" && !plus) || (a.audience === "waiting" && waiting))
     .slice(0, 5)
     .map(({ audience: _audience, ...a }) => a);
-}
-
-/** Has this person accepted the current Terms? null = never asked (signed up before we did). */
-async function termsStatus(userId: string): Promise<"ok" | "first" | "updated"> {
-  const { data } = await (await supabaseServer()).from("profiles").select("terms_version").eq("id", userId).maybeSingle();
-  const v = data?.terms_version as string | null | undefined;
-  return v === TERMS_VERSION ? "ok" : v ? "updated" : "first";
 }
 
 export default async function RoomLayout({ children, params }: { children: ReactNode; params: Promise<{ roomId: string }> }) {

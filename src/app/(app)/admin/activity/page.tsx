@@ -2,6 +2,8 @@ import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/server";
 
 const WHAT: Record<string, string> = {
+  "report.evidence": "Looked at a reported file",
+  "age.clear": "Cleared an age block",
   "user.suspend": "Suspended an account",
   "user.unsuspend": "Lifted a suspension",
   "user.delete": "Deleted an account",

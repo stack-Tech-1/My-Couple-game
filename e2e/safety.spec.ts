@@ -48,6 +48,7 @@ test("terms prompt, reporting, data saver, install card and blocking in the app"
   const { a, b, roomId } = await pairedRoom(["Ada", "Bo"]);
   // Bo signed up before we asked for consent.
   await admin.from("profiles").update({ terms_version: null, terms_accepted_at: null, adult_confirmed_at: null }).eq("id", b.id);
+  await admin.from("age_checks").delete().eq("user_id", b.id);
   const cb = await clientAs(b.email);
   await cb.from("chat_messages").insert({ room_id: roomId, sender_id: b.id, body: "answer me now or else" });
   await cb.from("chat_messages").insert({ room_id: roomId, sender_id: b.id, kind: "sticker", media: { sticker_id: "00000000-0000-4000-8000-000000000001", path: "starter/none.png", scope: "starter" } });
@@ -69,6 +70,9 @@ test("terms prompt, reporting, data saver, install card and blocking in the app"
     await expect(gate).toBeVisible();
     if (SHOTS) await pb.screenshot({ path: `${SHOTS}/terms-gate.png` });
     await expect(gate.getByRole("button", { name: "Continue" })).toBeDisabled();
+    await gate.getByLabel("Day of birth").selectOption("5");
+    await gate.getByLabel("Month of birth").selectOption({ label: "June" });
+    await gate.getByLabel("Year of birth").selectOption("1995");
     await gate.getByRole("checkbox").check();
     await gate.getByRole("button", { name: "Continue" }).click();
     await expect(gate).toBeHidden();

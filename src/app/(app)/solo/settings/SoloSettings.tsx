@@ -10,6 +10,7 @@ import { Icon } from "@/design/icons";
 import { Modal } from "@/design/Modal";
 import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
+import { DeleteAfterDark } from "@/components/afterdark/DeleteAfterDark";
 import { deleteAccount, setAnnouncementEmails, signOut, updateMyPrefs } from "@/lib/room/actions";
 import { applyTheme, resolveTheme, saveThemePref, type ThemePref } from "@/lib/theme/theme";
 import type { Profile } from "@/lib/room/types";
@@ -134,6 +135,7 @@ export function SoloSettings({
         <div className="flex flex-wrap gap-3">
           <Button variant="outline" icon="exit" onClick={() => start(async () => { await signOut(); router.push("/"); router.refresh(); })}>Sign out</Button>
           <Button variant="ghost" className="text-accent-ink" onClick={() => setDeleteOpen(true)}>Delete my account</Button>
+          <DeleteAfterDark />
         </div>
       </Card>
 

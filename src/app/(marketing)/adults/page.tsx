@@ -9,7 +9,7 @@ export default function Adults() {
   return (
     <LegalPage title="18+ notice" updated={TERMS_UPDATED}>
       <p>
-        Amah is for adults only: everyone must be {MIN_AGE} or older to use it. Inside Amah, the optional <strong>After Dark</strong> section contains suggestive,
+        Amah is for adults only: everyone must be {MIN_AGE} or older to use it, and gives their date of birth before they can. Inside Amah, the optional <strong>After Dark</strong> section contains suggestive,
         flirty games for couples. It is not for everyone, and that&apos;s fine.
       </p>
 
@@ -28,7 +28,8 @@ export default function Adults() {
 
       <h2>Consent, always</h2>
       <ul>
-        <li>Either of you can skip any card, end any game or switch After Dark off at any time, with no reason needed. Switching it off locks it for both of you.</li>
+        <li>Either of you can skip any card, end any game or switch After Dark off at any time, with no reason needed. Switching it off locks it for both of you and ends any After Dark game in progress.</li>
+        <li>After Dark is text only. Nude or sexually explicit photos, stickers and voice notes aren&apos;t allowed anywhere in Amah.</li>
         <li>No one should ever feel pressured. If something makes you uncomfortable, stop, and you can report it to us from the app.</li>
         <li>Never record, screenshot or share anything from After Dark without your partner&apos;s clear consent. Sharing intimate content without consent may be a crime.</li>
       </ul>

@@ -6,7 +6,7 @@ import { useState, useTransition, type FormEvent } from "react";
 import { Button } from "@/design/Button";
 import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
-import { approveSuggestion, rejectSuggestion, replyAsTeam, updateFeedback, updateReport } from "@/lib/admin/inbox-actions";
+import { approveSuggestion, clearAgeBlock, rejectSuggestion, viewEvidence, replyAsTeam, updateFeedback, updateReport } from "@/lib/admin/inbox-actions";
 import type { AdminFeedback, AdminReport, AdminSuggestion } from "@/lib/admin/server";
 import { FEEDBACK_KIND_LABEL, FEEDBACK_STATUS_LABEL, FEEDBACK_STATUSES, REPORT_STATUSES, type FeedbackKind, type FeedbackStatus } from "@/lib/feedback/types";
 import { REPORT_LABELS, type ReportReason } from "@/lib/room/types";
@@ -212,6 +212,8 @@ export function SuggestionItem({ s }: { s: AdminSuggestion }) {
 
 export function ReportItem({ r }: { r: AdminReport }) {
   const { pending, run } = useAct();
+  const [file, setFile] = useState<{ url: string; kind: string } | null>(null);
+  const snapKind = r.message_snapshot?.kind;
   const reported = manage(r.reported_email);
   return (
     <li className="rounded-[18px] border-[1.5px] border-line bg-raised p-5">
@@ -232,13 +234,39 @@ export function ReportItem({ r }: { r: AdminReport }) {
           )}
         </dd>
         <dt className="text-muted">By</dt>
-        <dd>{r.reporter_email ?? "Deleted account"}</dd>
+        <dd>{!r.reporter_email && r.details?.startsWith("Automatic:") ? "Amah" : r.reporter_email ?? "Deleted account"}</dd>
       </dl>
       {r.details ? <p className="mt-3 whitespace-pre-wrap text-[0.92rem]">“{r.details}”</p> : null}
       {r.message_snapshot ? (
         <div className="mt-3 rounded-[12px] border-l-4 border-accent-ink bg-sunk px-3 py-2 text-[0.9rem]">
-          <p className="text-[0.72rem] font-semibold text-muted">Reported message{r.message_snapshot.created_at ? ` · ${when(r.message_snapshot.created_at)}` : ""}</p>
-          <p className="mt-0.5 whitespace-pre-wrap">{r.message_snapshot.kind === "text" ? r.message_snapshot.body : r.message_snapshot.kind === "voice" ? "(a voice note)" : "(a sticker)"}</p>
+          <p className="text-[0.72rem] font-semibold text-muted">Reported {snapKind === "photo" ? "photo" : "message"}{r.message_snapshot.created_at ? ` · ${when(r.message_snapshot.created_at)}` : ""}</p>
+          <p className="mt-0.5 whitespace-pre-wrap">{snapKind === "voice" ? "(a voice note)" : snapKind === "sticker" ? "(a sticker)" : r.message_snapshot.body}</p>
+          {file ? (
+            file.kind === "voice" ? (
+              <audio controls src={file.url} className="mt-2 w-full" />
+            ) : (
+              // eslint-disable-next-line @next/next/no-img-element -- short-lived signed URL
+              <img src={file.url} alt="The reported file" className="mt-2 max-h-96 rounded-[10px]" />
+            )
+          ) : r.has_evidence ? (
+            <Button
+              size="sm"
+              variant="outline"
+              className="mt-2"
+              disabled={pending}
+              onClick={() =>
+                run(async () => {
+                  const res = await viewEvidence(r.id);
+                  if (res.ok) setFile(res.data);
+                  return res;
+                })
+              }
+            >
+              {snapKind === "voice" ? "Listen to it" : "Show it (may be explicit)"}
+            </Button>
+          ) : snapKind !== "text" ? (
+            <p className="mt-1 text-[0.8rem] text-muted">No copy of the file is available.</p>
+          ) : null}
         </div>
       ) : null}
       <div className="mt-4 flex flex-wrap gap-2">
@@ -247,6 +275,11 @@ export function ReportItem({ r }: { r: AdminReport }) {
             Mark {REPORT_STATUS_LABEL[st]!.toLowerCase()}
           </Button>
         ))}
+        {r.age_blocked && r.reported_id ? (
+          <Button size="sm" variant="ghost" onClick={() => run(() => clearAgeBlock(r.reported_id), "They'll be asked again.")} disabled={pending}>
+            Clear the age block
+          </Button>
+        ) : null}
         {reported ? (
           <Link prefetch={false} href={reported} className="inline-flex h-9 items-center rounded-full px-4 text-[0.85rem] font-semibold text-accent-ink hover:bg-sunk">
             Suspend or delete…
