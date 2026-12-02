@@ -148,5 +148,3 @@ export async function makeSticker(file: File): Promise<{ blob: Blob; type: strin
   if (!blob) throw new Error("Couldn't read that picture.");
   return { blob, type: blob.type || "image/png", animated: false };
 }
-
-export const imageExt = (type: string) => ({ "image/webp": "webp", "image/png": "png", "image/gif": "gif" })[type] ?? "img";

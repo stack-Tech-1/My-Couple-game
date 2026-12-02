@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { contentSecurityPolicy, usesNonce } from "@/lib/csp";
 import { publicEnv } from "@/lib/env";
 
 const PROTECTED = ["/room", "/onboarding", "/account", "/join", "/admin", "/solo"];
@@ -26,9 +27,19 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     }
   }
 
+  const env = publicEnv();
+  const nonce = usesNonce(path) ? btoa(crypto.randomUUID()) : undefined;
+  const csp = contentSecurityPolicy({
+    nonce,
+    supabaseUrl: env?.NEXT_PUBLIC_SUPABASE_URL,
+    dev: process.env.NODE_ENV === "development",
+    plausible: process.env.NEXT_PUBLIC_ANALYTICS_PROVIDER === "plausible",
+  });
+  // Next reads the nonce from here and puts it on its own scripts.
+  request.headers.set("Content-Security-Policy", csp);
+
   let response = NextResponse.next({ request });
   const isApp = APP_PREFIXES.some((p) => path.startsWith(p));
-  const env = publicEnv();
 
   if (env) {
     const supabase = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
@@ -54,6 +65,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     }
   }
 
+  response.headers.set("Content-Security-Policy", csp);
   if (isApp) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { getUser } from "@/lib/room/server";
 import { TERMS_VERSION } from "@/lib/legal";
+import { tallyDeletions, type DeleteReason, type Deletions } from "./deletions";
 
 /** My age check: passed, failed, or not done yet. */
 export const myAgeCheck = cache(async (): Promise<"passed" | "failed" | "none"> => {
@@ -32,6 +33,21 @@ export async function recordAgeCheck(userId: string, passed: boolean): Promise<b
     if (!open?.length) await admin.from("reports").insert({ reported_id: userId, reason: "underage", details: "Automatic: the date of birth entered was under 18. The account is blocked from Amah." });
   }
   return data === true;
+}
+
+/** Adds one to the count of deleted accounts. No id, email or room. Never throws: a count can't stop a deletion. */
+export async function countDeletion(d: { byTeam: boolean; reason: DeleteReason | null }): Promise<void> {
+  try {
+    await supabaseAdmin().from("account_deletions").insert({ by_team: d.byTeam, reason: d.reason });
+  } catch {
+    // The account is already gone; the count is best effort.
+  }
+}
+
+export async function deletionTotals(days: number): Promise<Deletions> {
+  const since = new Date(Date.now() - days * 864e5).toISOString();
+  const { data } = await supabaseAdmin().from("account_deletions").select("by_team, reason, deleted_at").gte("deleted_at", since).limit(20000);
+  return tallyDeletions((data ?? []) as Parameters<typeof tallyDeletions>[0], days);
 }
 
 const EVIDENCE = "report-evidence";

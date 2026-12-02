@@ -12,6 +12,7 @@ import type { ActionResult } from "@/lib/room/types";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { currentAdmin } from "./server";
 import { audit } from "./audit";
+import { countDeletion } from "@/lib/safety/server";
 import { emailConfigured, emailEveryone, sendTestEmail } from "@/lib/email/send";
 
 // Every action re-checks admin rights itself: a server action is a public endpoint.
@@ -87,6 +88,7 @@ export async function deleteUserAccount(userId: unknown, typedEmail: unknown): P
     const { error } = await admin.auth.admin.deleteUser(id);
     if (error) return fail(error);
     await Promise.all((memberships ?? []).map((m) => purgeRoomMedia(m.room_id as string)));
+    await countDeletion({ byTeam: true, reason: null });
     await audit(me, "user.delete", u.user.email ?? id);
     revalidatePath("/admin");
     return { ok: true, data: null };

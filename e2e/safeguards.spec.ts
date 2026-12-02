@@ -112,7 +112,7 @@ test("reports: a Memory Lane photo can be reported, the copy survives deletion, 
   let evidence: string | null = null;
   try {
     const cb = await clientAs(b.email);
-    expect((await cb.storage.from("memories").upload(path, PNG, { contentType: "image/png" })).error).toBeNull();
+    expect((await admin.storage.from("memories").upload(path, PNG, { contentType: "image/png" })).error).toBeNull();
     const { data: m } = await cb.from("memories").insert({ room_id: roomId, author_id: b.id, path, prompt: "Where were we here?" }).select("id").single();
     // Not your own photo, and not from outside the room.
     expect((await cb.rpc("file_report", { p_reason: "intimate_images", p_memory: m!.id })).error).toBeTruthy();
@@ -135,7 +135,7 @@ test("reports: a Memory Lane photo can be reported, the copy survives deletion, 
     expect(evidence).toBeTruthy();
 
     // Bo deletes the photo; the copy stays. No member can fetch the copy.
-    await cb.storage.from("memories").remove([path]);
+    await admin.storage.from("memories").remove([path]);
     await cb.from("memories").delete().eq("id", m!.id);
     for (const email of [a.email, b.email, eve.email]) expect((await (await clientAs(email)).storage.from("report-evidence").download(evidence)).error).toBeTruthy();
 
@@ -183,5 +183,44 @@ test("old reports and feedback, and their files, are deleted after two years", a
   } finally {
     await admin.from("reports").delete().eq("reporter_id", u.id);
     await cleanup([u.id]);
+  }
+});
+
+test("deleting an account is counted with its reason, and nothing about who", async ({ browser }) => {
+  test.setTimeout(180_000);
+  const { a, b, roomId } = await pairedRoom(["Ada", "Bo"]);
+  const boss = await makeUser("boss");
+  const ctx = await browser.newContext(phone);
+  const admCtx = await browser.newContext();
+  const started = new Date(Date.now() - 1000).toISOString();
+  try {
+    const p = await ctx.newPage();
+    await p.goto(await signInPath(a.email, `/room/${roomId}/settings`));
+    await p.getByRole("button", { name: "Delete my account" }).click();
+    const dialog = p.getByRole("dialog", { name: "Delete everything?" });
+    await dialog.getByLabel(/Why are you leaving/).selectOption("limits");
+    await shot(p, "delete-reason");
+    await dialog.getByLabel(/to confirm/).fill("delete");
+    await dialog.getByRole("button", { name: "Delete forever" }).click();
+    await expect(p).toHaveURL(/deleted=1/, { timeout: 30_000 });
+    expect((await admin.auth.admin.getUserById(a.id)).data.user).toBeNull();
+    const { data: rows } = await admin.from("account_deletions").select("*").gte("deleted_at", started);
+    expect(rows).toHaveLength(1);
+    expect(rows![0]).toMatchObject({ by_team: false, reason: "limits" });
+    expect(Object.keys(rows![0]!).sort()).toEqual(["by_team", "deleted_at", "id", "reason"]);
+    // Members can't read it.
+    expect((await (await clientAs(b.email)).from("account_deletions").select("id")).data ?? []).toEqual([]);
+    await admin.from("app_admins").insert({ user_id: boss.id });
+    const pa = await admCtx.newPage();
+    await pa.goto(await signInPath(boss.email, "/admin?days=7"));
+    const card = pa.locator("section", { hasText: "Why people delete their account" }).last();
+    await expect(card.getByText("The free limits")).toBeVisible();
+    await card.scrollIntoViewIfNeeded();
+    await shot(pa, "admin-deletions");
+  } finally {
+    await ctx.close();
+    await admCtx.close();
+    await admin.from("account_deletions").delete().gte("deleted_at", started);
+    await cleanup([a.id, b.id, boss.id]);
   }
 });

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getStats } from "@/lib/admin/server";
+import { deletionTotals } from "@/lib/safety/server";
 import { gameMeta } from "@/games/catalog";
 import { BarList, ColumnChart, RetentionGrid, TrendChart } from "@/components/admin/Charts";
 import { compact } from "@/lib/format";
@@ -31,7 +32,7 @@ function Card({ title, note, children, className }: { title?: string; note?: str
 export default async function AdminOverview({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const { days: raw } = await searchParams;
   const days = RANGES.find((r) => String(r) === raw) ?? 30;
-  const stats = await getStats(days);
+  const [stats, gone] = await Promise.all([getStats(days), deletionTotals(days)]);
 
   if (!stats) {
     return <p className="py-16 text-center text-muted">The numbers didn&apos;t load. Refresh to try again.</p>;
@@ -85,9 +86,20 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         <Card>
           <TrendChart title="Chat messages per day" data={series("messages")} unit="messages" />
         </Card>
+        <Card>
+          <ColumnChart title="Accounts deleted per day" data={gone.daily} unit="accounts" />
+        </Card>
+        <Card title="Why people delete their account" note={`${gone.total.toLocaleString()} deleted in ${days} days. Only totals are kept, never who. Counting started when this was added.`}>
+          {gone.total ? (
+            <BarList valueLabel="accounts" rows={[...gone.reasons.filter((r) => r.n).sort((x, y) => y.n - x.n).map((r) => ({ label: r.label, value: r.n })), ...(gone.skipped ? [{ label: "Didn't say", value: gone.skipped }] : [])]} />
+          ) : (
+            <p className="text-[0.9rem] text-muted">Nobody has deleted their account in this time.</p>
+          )}
+          {gone.byTeam ? <p className="mt-3 text-[0.8rem] text-muted">Not counted above: {gone.byTeam} deleted by the team.</p> : null}
+        </Card>
       </div>
 
-      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.1fr]">
+      <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
         <Card title="Most played" note={`Games started in the last ${days} days, and how many were played to the end. After Dark isn't counted.`}>
           <BarList
             valueLabel="games started"

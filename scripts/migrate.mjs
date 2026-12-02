@@ -23,7 +23,10 @@ if (!url) {
 }
 
 const dir = path.resolve("supabase/migrations");
-const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql")).sort();
+// --upto 0038 stops after that number (for changes that must wait until the new site is live).
+const uptoArg = process.argv.indexOf("--upto");
+const upto = uptoArg > -1 ? process.argv[uptoArg + 1] : null;
+const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql") && (!upto || f.slice(0, 4) <= upto)).sort();
 const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 await client.connect();
 await client.query("create table if not exists public._twain_migrations (name text primary key, applied_at timestamptz not null default now())");

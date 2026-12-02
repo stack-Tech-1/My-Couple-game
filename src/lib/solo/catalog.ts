@@ -163,6 +163,7 @@ export const SOLO_GAMES: SoloGame[] = [
       ["ludo", "Ludo", "Roll, race, and send the bot home."],
       ["ayo", "Ayo", "Sow and capture against the bot."],
       ["draughts", "Draughts", "Ten by ten, flying kings, against the bot."],
+      ["chess", "Chess", "Checkmate the bot, if you can."],
       ["tic-tac-toe", "X and O", "First to three against the bot."],
       ["connect-four", "Connect Four", "Four in a row before the bot."],
       ["box-am", "Box Am", "Dots and boxes. The bot counts boxes too."],

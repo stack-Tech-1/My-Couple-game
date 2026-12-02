@@ -114,7 +114,7 @@ export function ResultSheet({ session, me, names }: { session: SessionRow; me: s
         </div>
       </ResultPop>
       <Modal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} title="How was it?" description={`Anything about ${meta?.name ?? "this game"}: bugs, ideas, what you loved.`}>
-        <FeedbackForm userId={me} compact onSent={() => setFeedbackOpen(false)} />
+        <FeedbackForm compact onSent={() => setFeedbackOpen(false)} />
       </Modal>
     </>
   );

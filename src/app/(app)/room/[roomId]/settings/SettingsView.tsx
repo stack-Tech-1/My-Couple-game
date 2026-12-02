@@ -28,6 +28,8 @@ import type { PushPrefs } from "@/lib/push/types";
 import type { FeedbackThread } from "@/lib/feedback/types";
 import { afterDarkOpen } from "@/lib/room/afterDark";
 import { setOptIn } from "@/lib/afterdark/actions";
+import { DeleteReasonField } from "@/components/safety/DeleteReasonField";
+import type { DeleteReason } from "@/lib/safety/deletions";
 import { DeleteAfterDark } from "@/components/afterdark/DeleteAfterDark";
 import { PageBackdrop } from "@/components/room/HomeBackdrop";
 import { PAGE_LOOKS } from "@/games/look";
@@ -55,6 +57,7 @@ export function SettingsView({ announcementEmails, feedback, push }: { announcem
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteWhy, setDeleteWhy] = useState<DeleteReason | null>(null);
   const [confirmText, setConfirmText] = useState("");
 
   function saveName(e: FormEvent) {
@@ -247,7 +250,7 @@ export function SettingsView({ announcementEmails, feedback, push }: { announcem
 
       <Section title="Help & feedback" id="feedback">
         <p className="mb-5 text-muted">Found a bug, have an idea, or a question you think everyone should play? Tell us. A real person reads every message.</p>
-        <FeedbackHub userId={me.profile.id} threads={feedback.threads} unread={feedback.unread} spicyOpen={afterDarkOpen(bundle)} />
+        <FeedbackHub threads={feedback.threads} unread={feedback.unread} spicyOpen={afterDarkOpen(bundle)} />
         <Link prefetch={false} href={`/room/${room.id}?tour=1`} className="mt-6 inline-flex items-center gap-1.5 font-semibold underline underline-offset-4">
           Replay the welcome tour <Icon name="arrowRight" size={16} />
         </Link>
@@ -355,13 +358,14 @@ export function SettingsView({ announcementEmails, feedback, push }: { announcem
           onSubmit={(e) => {
             e.preventDefault();
             start(async () => {
-              const res = await deleteAccount(confirmText.trim().toLowerCase());
+              const res = await deleteAccount(confirmText.trim().toLowerCase(), deleteWhy);
               if (!res.ok) return void toast.error(res.error);
               window.location.assign("/?deleted=1");
             });
           }}
           className="flex flex-col gap-4"
         >
+          <DeleteReasonField value={deleteWhy} onChange={setDeleteWhy} />
           <TextField label='Type "delete" to confirm' value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />
           <div className="flex justify-end gap-3">
             <Button variant="ghost" onClick={() => setDeleteOpen(false)}>Keep my account</Button>

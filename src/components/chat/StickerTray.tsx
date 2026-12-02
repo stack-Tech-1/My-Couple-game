@@ -4,7 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "@/design/icons";
 import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
-import { imageExt, makeSticker, PRIVATE_BUCKET } from "@/lib/chat/media";
+import { makeSticker } from "@/lib/chat/media";
+import { uploadFile } from "@/lib/media/upload";
 import { stickerMediaSchema, type StickerMedia } from "@/lib/chat/types";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { StickerImage } from "./Bubbles";
@@ -77,15 +78,10 @@ export function StickerTray({ roomId, me, onPick }: { roomId: string; me: string
     let added = 0;
     for (const file of list) {
       try {
-        const { blob, type, animated } = await makeSticker(file);
-        const path = `${roomId}/stickers/${crypto.randomUUID()}.${imageExt(type)}`;
-        const { error: up } = await sb.storage.from(PRIVATE_BUCKET).upload(path, blob, { contentType: type, upsert: false });
-        if (up) throw new Error(up.message);
+        const { blob } = await makeSticker(file);
+        const { path, animated = false } = await uploadFile("sticker", blob, { roomId });
         const { error } = await sb.from("stickers").insert({ room_id: roomId, path, animated, created_by: me });
-        if (error) {
-          await sb.storage.from(PRIVATE_BUCKET).remove([path]);
-          throw new Error(error.message.includes("rate limited") ? "That's a lot of stickers for one hour. Try again later." : "Couldn't save that sticker.");
-        }
+        if (error) throw new Error(error.message.includes("rate limited") ? "That's a lot of stickers for one hour. Try again later." : "Couldn't save that sticker.");
         added++;
       } catch (e) {
         toast.error(e instanceof Error ? e.message : "Couldn't make that sticker.");

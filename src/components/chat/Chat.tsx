@@ -8,7 +8,8 @@ import { Icon } from "@/design/icons";
 import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
 import { CHAT_PAGE, chatMessageSchema, countUnread, describe, isDeleted, mergeMessages, type ChatMessage, type LocalMessage, type StickerMedia } from "@/lib/chat/types";
-import { extFor, PRIVATE_BUCKET, type Recording } from "@/lib/chat/media";
+import { extFor, type Recording } from "@/lib/chat/media";
+import { uploadFile } from "@/lib/media/upload";
 import { ChatPanel } from "./ChatPanel";
 import { notifyChatMessage } from "@/lib/push/actions";
 import { useRoom } from "@/lib/realtime/RoomProvider";
@@ -307,9 +308,12 @@ function ChatInner() {
       if (msg.kind === "voice" && !isDeleted(msg)) {
         const audio = pendingAudio.current.get(msg.id);
         if (audio) {
-          const { error: up } = await sb.storage.from(PRIVATE_BUCKET).upload(msg.media.path, audio, { contentType: msg.media.mime, upsert: false });
-          // "Already exists" means an earlier try got it there.
-          if (up && !/exists|duplicate/i.test(up.message)) return fail();
+          try {
+            await uploadFile("voice", audio, { roomId, id: msg.id, ext: msg.media.path.split(".").pop() });
+          } catch (e) {
+            if (e instanceof Error && e.message.includes("one day")) toast.info(e.message);
+            return fail();
+          }
           pendingAudio.current.delete(msg.id);
         }
       }

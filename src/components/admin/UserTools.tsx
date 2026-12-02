@@ -32,7 +32,6 @@ export function UserTools({ initialEmail = "" }: { initialEmail?: string }) {
   // Opened from the list with ?email=…: look it up straight away.
   useEffect(() => {
     if (initialEmail) lookup(initialEmail);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per address
   }, [initialEmail]);
 
   function onSearch(e: FormEvent) {

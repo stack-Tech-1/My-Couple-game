@@ -109,9 +109,9 @@ test("chat media stays inside the room", async () => {
     const ce = await clientAs(eve.email);
     const voice = (path: string) => ({ room_id: roomId, sender_id: a.id, kind: "voice", media: { path, duration: 2, mime: "audio/webm", peaks: [0.2, 0.8] } });
 
-    // Files: members of the room only, and only in the voice/stickers folders.
+    // Files: only members of the room open them; nobody uploads around the server (uploads.spec).
     const own = `${roomId}/voice/e2e-${Date.now()}.webm`;
-    expect((await ca.storage.from("chat-media").upload(own, PNG, { contentType: "audio/webm" })).error).toBeNull();
+    expect((await admin.storage.from("chat-media").upload(own, PNG, { contentType: "audio/webm" })).error).toBeNull();
     expect((await cb.storage.from("chat-media").download(own)).error).toBeNull();
     expect((await ce.storage.from("chat-media").download(own)).error).not.toBeNull();
     expect((await ce.storage.from("chat-media").upload(`${roomId}/voice/eve.webm`, PNG, { contentType: "audio/webm" })).error).not.toBeNull();

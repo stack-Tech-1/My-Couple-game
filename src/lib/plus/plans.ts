@@ -44,11 +44,11 @@ export const FREE_PLAYS_PER_DAY = 2;
  * Smash comes with Plus, apart from a free taste: its first wall, played like any other game
  * (twice a day, back at midnight). Every other wall, Endless Street and the street shop need Plus.
  */
-export const SOLO_TRIAL: Readonly<Record<string, readonly string[]>> = { "bash-am": ["wall-1"], "mama-put": FREE_CAREER_MODES, "okada-rush": ["route-1"] };
+export const SOLO_TRIAL: Readonly<Record<string, readonly string[]>> = { "bash-am": ["wall-1"], "mama-put": FREE_CAREER_MODES, "okada-rush": ["route-1"], "bot-chess": ["easy"] };
 /**
  * Does this game (or this mode of it) need Plus? Mama Put without Plus is its first two Yaba days
  * (free, as often as you like); Smash is its first wall and Okada Rush its first route (Yaba
- * streets), each twice a day. Without a mode: is the whole game Plus
+ * streets), each twice a day; chess against the bot is Beginner, twice a day. Without a mode: is the whole game Plus
  * beyond a taste (Smash, for the Solo shelf's tag)?
  */
 export const isPlusOnlySolo = (gameId: string, mode?: string) => {

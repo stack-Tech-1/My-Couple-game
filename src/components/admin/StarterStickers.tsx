@@ -6,15 +6,10 @@ import { Button } from "@/design/Button";
 import { Icon } from "@/design/icons";
 import { toast } from "@/design/toast";
 import { addStarterSticker, removeStarterSticker } from "@/lib/admin/content-actions";
-import { imageExt, makeSticker, STARTER_BUCKET, starterUrl } from "@/lib/chat/media";
-import { supabaseBrowser } from "@/lib/supabase/browser";
+import { makeSticker, starterUrl } from "@/lib/chat/media";
+import { uploadFile } from "@/lib/media/upload";
 
 const MAX_FILES = 200;
-
-async function hashOf(blob: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-1", await blob.arrayBuffer());
-  return Array.from(new Uint8Array(digest).slice(0, 10), (b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 export function StarterStickers({ items }: { items: { id: string; path: string; animated: boolean }[] }) {
   const router = useRouter();
@@ -26,18 +21,14 @@ export function StarterStickers({ items }: { items: { id: string; path: string; 
   async function upload(files: FileList | null) {
     const list = Array.from(files ?? []).slice(0, MAX_FILES);
     if (!list.length) return;
-    const sb = supabaseBrowser();
     let added = 0;
     let dupes = 0;
     const failed: string[] = [];
     setProgress({ done: 0, total: list.length });
     for (const [i, file] of list.entries()) {
       try {
-        const { blob, type, animated } = await makeSticker(file);
-        // Named by content, so the same sticker uploaded twice is only stored once.
-        const path = `starter/${await hashOf(blob)}.${imageExt(type)}`;
-        const { error } = await sb.storage.from(STARTER_BUCKET).upload(path, blob, { contentType: type, upsert: false, cacheControl: "31536000" });
-        if (error && !/exists|duplicate/i.test(error.message)) throw new Error(error.message);
+        const { blob } = await makeSticker(file);
+        const { path, animated = false } = await uploadFile("starter", blob);
         const res = await addStarterSticker(path, animated);
         if (!res.ok) throw new Error(res.error);
         if (res.data.duplicate) dupes++;

@@ -59,10 +59,12 @@ export default function Privacy() {
           trial.
         </li>
         <li><strong>Leaving a room:</strong> if you choose to tell us why you&apos;re leaving, we store only the reason and the kind of room, not who said it.</li>
+        <li><strong>Deleting your account:</strong> we count that an account was deleted and, if you choose to tell us, the reason. Neither is linked to you.</li>
       </ul>
       <h3>Information collected automatically</h3>
       <ul>
         <li><strong>Technical data:</strong> IP address, browser and device type, and timestamps, which our hosting providers record in their logs to keep the service running and secure.</li>
+        {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? <li><strong>Bot check:</strong> when you sign in by email, Cloudflare checks that you&apos;re a person. It sees your IP address and details about your browser.</li> : null}
         <li><strong>Error reports:</strong> when something breaks, a report of the error (what failed, the page, browser and device). We configure this to leave out the content of your messages and your email address.</li>
         <li><strong>Push notifications:</strong> if you turn them on, a technical address your browser gives us so we can send notifications to that device.</li>
         <li><strong>Usage counts:</strong> we count things like sign-ups, active days and games played, to understand how Amah is used. These are totals, not a record of what you said.</li>
@@ -226,7 +228,7 @@ export default function Privacy() {
       <ul>
         <li>Every database table is locked by row-level security, so only the two members of a room can read that room&apos;s data.</li>
         <li>Hidden game information (like the other player&apos;s cards) stays on our servers and is never sent to your partner&apos;s phone.</li>
-        <li>Photos and voice notes are stored privately and opened through short-lived signed links.</li>
+        <li>Photos and voice notes are stored privately and opened through short-lived signed links. Pictures are checked and redrawn when they arrive, which removes hidden details such as where they were taken.</li>
         <li>Your After Dark PIN is stored only as a scrambled hash.</li>
         <li>All traffic is encrypted in transit (HTTPS), and our providers encrypt stored data.</li>
         <li>Admin access is limited, checked on every action, and never includes room content, except a copy of something that was reported. Opening a reported file is logged.</li>

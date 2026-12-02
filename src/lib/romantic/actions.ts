@@ -2,7 +2,7 @@
 
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 import { getMyRoom } from "@/lib/room/server";
 import type { ActionResult } from "@/lib/room/types";
@@ -91,6 +91,14 @@ const memorySchema = z.object({
   takenOn: z.iso.date().nullable(),
 });
 
+/** Deletes a photo's file: only this room's own, and only when no memory still shows it. */
+async function dropPhoto(roomId: string, path: string): Promise<void> {
+  if (!path.startsWith(`${roomId}/`) || path.includes("..")) return;
+  const admin = supabaseAdmin();
+  const { count, error } = await admin.from("memories").select("id", { count: "exact", head: true }).eq("path", path);
+  if (!error && count === 0) await admin.storage.from("memories").remove([path]);
+}
+
 export async function addMemory(input: unknown): Promise<ActionResult> {
   const parsed = memorySchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: issue(parsed.error) };
@@ -99,7 +107,7 @@ export async function addMemory(input: unknown): Promise<ActionResult> {
     if (!parsed.data.path.startsWith(`${roomId}/`)) return { ok: false, error: "That photo doesn't belong here." };
     const { error } = await supabase.from("memories").insert({ room_id: roomId, author_id: me, path: parsed.data.path, prompt: parsed.data.prompt, taken_on: parsed.data.takenOn });
     if (error) {
-      await supabase.storage.from("memories").remove([parsed.data.path]);
+      await dropPhoto(roomId, parsed.data.path);
       return fail(error);
     }
     revalidatePath(`/room/${roomId}`, "layout");
@@ -132,7 +140,7 @@ export async function deleteMemory(id: unknown): Promise<ActionResult> {
     if (!data || data.author_id !== me) return { ok: false, error: "Only whoever added a memory can remove it." };
     const { error } = await supabase.from("memories").delete().eq("id", parsed.data);
     if (error) return fail(error);
-    await supabase.storage.from("memories").remove([data.path as string]);
+    await dropPhoto(roomId, data.path as string);
     revalidatePath(`/room/${roomId}`, "layout");
     return { ok: true, data: null };
   } catch (e) {

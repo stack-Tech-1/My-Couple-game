@@ -7,7 +7,8 @@ import { getMyRooms, getUser } from "./server";
 import { purgeRoomMedia } from "@/lib/media/purge";
 import { TERMS_VERSION } from "@/lib/legal";
 import { ageFrom, isAdult } from "@/lib/safety/age";
-import { keepEvidence, recordAgeCheck } from "@/lib/safety/server";
+import { readDeleteReason } from "@/lib/safety/deletions";
+import { countDeletion, keepEvidence, recordAgeCheck } from "@/lib/safety/server";
 import { z } from "zod";
 import { HOUSE_RULES } from "@/games/houseRules";
 import { gameMeta } from "@/games/catalog";
@@ -290,7 +291,7 @@ export async function leaveRoom(): Promise<ActionResult> {
  * working room and gets a fresh invite), then deletes the auth user; every row the
  * user owns is removed by ON DELETE CASCADE.
  */
-export async function deleteAccount(confirmation: unknown): Promise<ActionResult> {
+export async function deleteAccount(confirmation: unknown, reason?: unknown): Promise<ActionResult> {
   if (confirmation !== "delete") return { ok: false, error: 'Type "delete" to confirm.' };
   const user = await getUser();
   if (!user) return fail("not signed in");
@@ -311,6 +312,7 @@ export async function deleteAccount(confirmation: unknown): Promise<ActionResult
   await supabase.auth.signOut({ scope: "local" });
   const { error } = await supabaseAdmin().auth.admin.deleteUser(user.id);
   if (error) return fail(error);
+  await countDeletion({ byTeam: false, reason: readDeleteReason(reason) });
   // Their messages are gone now (cascade), so their voice notes and stickers can go too.
   await Promise.all(roomIds.map((id) => purgeRoomMedia(id)));
   return { ok: true, data: null };

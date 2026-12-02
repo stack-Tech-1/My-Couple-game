@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { sendFeedback } from "@/lib/feedback/actions";
 import { FEEDBACK_KIND_LABEL, FEEDBACK_KINDS, type FeedbackKind } from "@/lib/feedback/types";
 import { isDataSaverOn } from "@/lib/dataSaver";
-import { supabaseBrowser } from "@/lib/supabase/browser";
+import { uploadFile } from "@/lib/media/upload";
 
 /** Shrinks a screenshot to something small enough to send over mobile data. */
 async function shrink(file: File): Promise<Blob> {
@@ -37,7 +37,7 @@ function deviceMeta(): Record<string, string> {
   };
 }
 
-export function FeedbackForm({ userId, onSent, defaultKind = "idea", compact }: { userId: string; onSent?: () => void; defaultKind?: FeedbackKind; compact?: boolean }) {
+export function FeedbackForm({ onSent, defaultKind = "idea", compact }: { onSent?: () => void; defaultKind?: FeedbackKind; compact?: boolean }) {
   const [kind, setKind] = useState<FeedbackKind>(defaultKind);
   const [body, setBody] = useState("");
   const [shot, setShot] = useState<File | null>(null);
@@ -51,10 +51,7 @@ export function FeedbackForm({ userId, onSent, defaultKind = "idea", compact }: 
       if (shot) {
         try {
           const blob = await shrink(shot);
-          const path = `${userId}/${crypto.randomUUID()}.jpg`;
-          const { error } = await supabaseBrowser().storage.from("feedback").upload(path, blob, { contentType: "image/jpeg" });
-          if (error) throw error;
-          screenshotPath = path;
+          screenshotPath = (await uploadFile("feedback", blob)).path;
         } catch {
           return void toast.error("The screenshot didn't upload.", "Send it without one, or try a different picture.");
         }

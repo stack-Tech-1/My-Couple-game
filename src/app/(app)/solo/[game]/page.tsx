@@ -7,6 +7,7 @@ import { Oro } from "@/components/solo/games/Oro";
 import { getGameFlags } from "@/lib/games/flags.server";
 import { lagosDay, soloGame } from "@/lib/solo/catalog";
 import { soloContext } from "@/lib/solo/context";
+import { soloFreePlays } from "@/lib/plus/limits";
 import { getOro } from "@/lib/solo/oro";
 import { fixamToday } from "@/lib/solo/fixam-server";
 import { SoloBoards } from "@/components/solo/SoloBoards";
@@ -73,7 +74,8 @@ export default async function SoloGamePage({ params, searchParams }: { params: P
   } else if (game.id === "bash-am" && !daily && !common.challenge) {
     body = await bashBody(ctx.user.id, modeParam, common, ctx.rooms);
   } else if (game.kind === "bot") {
-    body = <BotScreen gameId={game.id} base={game.base!} myName={ctx.profile.display_name} soundOn={ctx.soundOn} toured={toured} />;
+    const locked = game.id === "bot-chess" && (await soloFreePlays(ctx.user.id, game.id)).limited;
+    body = <BotScreen gameId={game.id} base={game.base!} myName={ctx.profile.display_name} soundOn={ctx.soundOn} toured={toured} locked={locked} />;
   } else {
     body = (
       <>

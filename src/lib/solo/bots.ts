@@ -5,16 +5,18 @@ import type { C4State } from "@/games/connect-four/logic";
 import type { AyoState } from "@/games/ayo/logic";
 import { HOME, YARD, type LudoState } from "@/games/ludo/logic";
 import type { WhotState } from "@/games/whot/logic";
+import type { ChessState } from "@/games/chess/logic";
+import { chessBot, standing } from "./chess-bot";
 import { boxAm, boxesBy, type BoxMove, type BoxState } from "@/games/box-am/logic";
 import type { BotLevel } from "./catalog";
 
 /**
- * Computer opponents for the free board and card games. They reuse each game's own rules: a bot
+ * Computer opponents for the board and card games. They reuse each game's own rules: a bot
  * only ever picks a move the rules accept. Easy plays at random; Steady thinks one move ahead;
  * Boss searches deeper on the games where everything is on the table (no peeking at hidden cards).
  */
 type Any = unknown;
-type Base = "whot" | "ludo" | "ayo" | "draughts" | "tic-tac-toe" | "connect-four" | "box-am";
+type Base = "whot" | "ludo" | "ayo" | "draughts" | "tic-tac-toe" | "connect-four" | "box-am" | "chess";
 
 const SHAPE_NAMES = ["circle", "triangle", "cross", "square", "star"] as const;
 
@@ -24,6 +26,10 @@ function turnOf(base: Base, s: Any): PlayerId | null {
     case "tic-tac-toe": {
       const t = s as TttState;
       return t.roundResult ? null : t.players[t.turn];
+    }
+    case "chess": {
+      const c = s as ChessState;
+      return c.players[c.moves.length % 2 === 0 ? c.white : ((1 - c.white) as 0 | 1)];
     }
     case "draughts": {
       const d = s as DraughtsState;
@@ -55,6 +61,8 @@ function candidates(base: Base, s: Any, bot: PlayerId): unknown[] {
       const color = d.players.indexOf(bot) === d.white ? "w" : "b";
       return legalMoves(d.board as readonly DCell[], color).map((m) => ({ kind: "move", path: m.path }));
     }
+    case "chess":
+      return []; // It has its own engine (chess-bot).
     case "ludo": {
       const l = s as LudoState;
       if (l.phase === "roll") return [{ type: "roll" }];
@@ -101,6 +109,8 @@ function evaluate(base: Base, logic: AnyGameLogic, s: Any, bot: PlayerId): numbe
       if (t.roundResult) return t.roundResult.winner === null ? 0 : t.players[t.roundResult.winner] === bot ? 1000 : -1000;
       return 0;
     }
+    case "chess":
+      return 0;
     case "box-am": {
       const b = s as BoxState;
       return (b.score[b.players.indexOf(bot)] ?? 0) - (b.score[b.players.indexOf(opp)] ?? 0);
@@ -196,6 +206,7 @@ const DEPTH: Record<Base, Record<Exclude<BotLevel, "easy">, number>> = {
   // Box Am has its own rules of thumb (boxBot); these aren't used.
   "box-am": { medium: 1, hard: 1 },
   whot: { medium: 1, hard: 1 },
+  chess: { medium: 1, hard: 1 },
 };
 
 /**
@@ -204,6 +215,7 @@ const DEPTH: Record<Base, Record<Exclude<BotLevel, "easy">, number>> = {
  */
 export function botMove(base: Base, logic: AnyGameLogic, s: Any, bot: PlayerId, level: BotLevel, ctx: MoveContext, rand: () => number = Math.random): unknown | null {
   if (logic.isOver(s).over) return null;
+  if (base === "chess") return chessTurn(s as ChessState, bot, level, rand);
   const who = turnOf(base, s);
   // A draw offer is answered whenever it comes.
   const offered = base === "draughts" && (s as DraughtsState).drawOffer && (s as DraughtsState).drawOffer !== bot;
@@ -229,6 +241,15 @@ export function botMove(base: Base, logic: AnyGameLogic, s: Any, bot: PlayerId, 
     } else if (v === bestV) best.push(m);
   }
   return best[Math.floor(rand() * best.length)] ?? moves[0]!;
+}
+
+/** Chess: answer a draw offer (yes only when clearly losing), or think of a move. */
+function chessTurn(c: ChessState, bot: PlayerId, level: BotLevel, rand: () => number): unknown | null {
+  if (c.drawOffer && c.drawOffer !== bot) {
+    const mine = standing(c.moves) * (turnOf("chess", c) === bot ? 1 : -1);
+    return { kind: "draw", action: mine < -250 ? "accept" : "decline" };
+  }
+  return turnOf("chess", c) === bot ? chessBot(c.moves, level, rand) : null;
 }
 
 export const BOT_ID = "amah-bot";

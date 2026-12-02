@@ -70,7 +70,7 @@ function Thread({ t }: { t: FeedbackThread }) {
 }
 
 /** Settings → Help & feedback: send feedback, suggest a card, and read the team's replies. */
-export function FeedbackHub({ userId, threads, unread, spicyOpen }: { userId: string; threads: FeedbackThread[]; unread: number; spicyOpen: boolean }) {
+export function FeedbackHub({ threads, unread, spicyOpen }: { threads: FeedbackThread[]; unread: number; spicyOpen: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<"send" | "suggest" | "mine">(unread ? "mine" : "send");
 
@@ -99,7 +99,7 @@ export function FeedbackHub({ userId, threads, unread, spicyOpen }: { userId: st
         ]}
       />
       {tab === "send" ? (
-        <FeedbackForm userId={userId} onSent={() => router.refresh()} />
+        <FeedbackForm onSent={() => router.refresh()} />
       ) : tab === "suggest" ? (
         <SuggestForm spicyOpen={spicyOpen} />
       ) : threads.length ? (

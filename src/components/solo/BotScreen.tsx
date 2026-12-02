@@ -7,6 +7,7 @@ import { MoveRejected, runMove } from "@/games/_engine/runner";
 import type { PlayerId } from "@/games/_engine/types";
 import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
+import { isPlusOnlySolo } from "@/lib/plus/plans";
 import { BOT_LEVELS, soloGame, type BotLevel } from "@/lib/solo/catalog";
 import { BOT_ID, botMove, type BotBase } from "@/lib/solo/bots";
 import { SoloShell, type SoloApi } from "./SoloShell";
@@ -18,8 +19,14 @@ type AnySaved = any;
 
 const ME = "me";
 
+const CHESS_ABOUT: Record<BotLevel, string> = {
+  easy: "Makes plenty of mistakes. Good for learning.",
+  medium: "Sees the next couple of moves.",
+  hard: "Thinks deep. Bring your A game.",
+};
+
 /** Pick a level, then play the real board against the bot. Bot games never count with people. */
-export function BotScreen({ gameId, base, myName, soundOn, toured }: { gameId: string; base: string; myName: string; soundOn: boolean; toured: boolean }) {
+export function BotScreen({ gameId, base, myName, soundOn, toured, locked = false }: { gameId: string; base: string; myName: string; soundOn: boolean; toured: boolean; /** No Plus: levels that need it say so. */ locked?: boolean }) {
   const game = soloGame(gameId)!;
   const [level, setLevel] = useState<BotLevel | null>(null);
   if (!level)
@@ -33,9 +40,9 @@ export function BotScreen({ gameId, base, myName, soundOn, toured }: { gameId: s
             <button key={l.id} type="button" role="radio" aria-checked={false} onClick={() => setLevel(l.id)} className="glass flex items-center justify-between rounded-[18px] px-5 py-4 text-left">
               <span>
                 <span className="block text-[1.1rem] font-extrabold">{l.label}</span>
-                <span className="text-[0.85rem] text-muted">{l.id === "easy" ? "Plays at random. Good for learning." : l.id === "medium" ? "Thinks one move ahead." : "Thinks hard. Bring your A game."}</span>
+                <span className="text-[0.85rem] text-muted">{base === "chess" ? CHESS_ABOUT[l.id] : l.id === "easy" ? "Plays at random. Good for learning." : l.id === "medium" ? "Thinks one move ahead." : "Thinks hard. Bring your A game."}</span>
               </span>
-              <span aria-hidden className="text-[1.3rem]">→</span>
+              {locked && isPlusOnlySolo(gameId, l.id) ? <span className="rounded-full bg-fg px-2.5 py-1 text-[0.75rem] font-bold text-bg">Plus</span> : <span aria-hidden className="text-[1.3rem]">→</span>}
             </button>
           ))}
         </div>
@@ -80,16 +87,19 @@ function BotGame({ api, base, level, myName }: { api: SoloApi<unknown>; base: Bo
       return;
     }
     if (out.over || api.paused) return;
-    const m = botMove(base, logic, state, BOT_ID, level, { now: Date.now() });
-    if (m === null) return;
+    const quick = base === "chess" ? undefined : botMove(base, logic, state, BOT_ID, level, { now: Date.now() });
+    if (quick === null) return;
     const t = setTimeout(() => {
+      // Chess thinks here, once your own move has been drawn.
+      const m = quick ?? botMove(base, logic, state, BOT_ID, level, { now: Date.now() });
+      if (m === null) return;
       try {
         apply(m, BOT_ID);
         api.sound("drop");
       } catch {
         // The position moved on (a timer ran out): the next render asks the bot again.
       }
-    }, level === "hard" ? 900 : 700);
+    }, base === "chess" ? 450 : level === "hard" ? 900 : 700);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- runs when the game state changes
   }, [state, api.paused]);

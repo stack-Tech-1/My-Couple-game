@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
 import { AnimatePresence, motion } from "framer-motion";
 import { Button } from "@/design/Button";
@@ -10,6 +10,7 @@ import { Icon } from "@/design/icons";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { friendlyError } from "@/lib/errors";
 import { track } from "@/lib/analytics";
+import { BOT_CHECK_KEY, BotCheck } from "@/components/auth/BotCheck";
 import { suggestEmail } from "@/lib/emailTypos";
 
 const emailSchema = z.email();
@@ -27,6 +28,18 @@ export function SignInForm({ next, linkError, google: googleEnabled }: { next: s
   const suggestion = suggestEmail(email);
   const showSuggestion = !!suggestion && checked && keepAsTyped !== email.trim();
 
+  const bot = useRef<string | null>(null);
+  const botFailed = useRef(false);
+  const [round, setRound] = useState(0);
+
+  /** The bot check runs while they type; if it isn't done yet, give it a moment. */
+  async function botToken(): Promise<string | undefined> {
+    if (!BOT_CHECK_KEY) return undefined;
+    for (let i = 0; i < 150 && !bot.current && !botFailed.current; i++) await new Promise((r) => setTimeout(r, 200));
+    if (!bot.current) throw new Error("captcha not ready");
+    return bot.current;
+  }
+
   const redirectTo = (path: string) => `${window.location.origin}${path}?next=${encodeURIComponent(next)}`;
 
   async function sendLink(e: FormEvent) {
@@ -43,9 +56,10 @@ export function SignInForm({ next, linkError, google: googleEnabled }: { next: s
     setError(null);
     setSending(true);
     try {
+      const captchaToken = await botToken();
       const { error: err } = await supabaseBrowser().auth.signInWithOtp({
         email: parsed.data,
-        options: { emailRedirectTo: redirectTo("/auth/callback"), shouldCreateUser: true },
+        options: { emailRedirectTo: redirectTo("/auth/callback"), shouldCreateUser: true, captchaToken },
       });
       if (err) throw err;
       track("auth_link_sent");
@@ -54,6 +68,10 @@ export function SignInForm({ next, linkError, google: googleEnabled }: { next: s
       setError(friendlyError(err));
     } finally {
       setSending(false);
+      // Each check works once.
+      bot.current = null;
+      botFailed.current = false;
+      setRound((r) => r + 1);
     }
   }
 
@@ -118,6 +136,18 @@ export function SignInForm({ next, linkError, google: googleEnabled }: { next: s
                     </Button>
                   </div>
                 </div>
+              ) : null}
+              {BOT_CHECK_KEY ? (
+                <BotCheck
+                  round={round}
+                  onToken={(t) => {
+                    bot.current = t;
+                    if (t) botFailed.current = false;
+                  }}
+                  onProblem={() => {
+                    botFailed.current = true;
+                  }}
+                />
               ) : null}
               <Button type="submit" size="lg" loading={sending} iconRight="arrowRight">
                 Email me a link

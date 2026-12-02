@@ -10,6 +10,8 @@ import { Icon } from "@/design/icons";
 import { Modal } from "@/design/Modal";
 import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
+import { DeleteReasonField } from "@/components/safety/DeleteReasonField";
+import type { DeleteReason } from "@/lib/safety/deletions";
 import { DeleteAfterDark } from "@/components/afterdark/DeleteAfterDark";
 import { deleteAccount, setAnnouncementEmails, signOut, updateMyPrefs } from "@/lib/room/actions";
 import { applyTheme, resolveTheme, saveThemePref, type ThemePref } from "@/lib/theme/theme";
@@ -44,6 +46,7 @@ export function SoloSettings({
   const [theme, setTheme] = useState<ThemePref>(profile.theme ?? "auto");
   const [emails, setEmails] = useState(announcementEmails);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteWhy, setDeleteWhy] = useState<DeleteReason | null>(null);
   const [confirmText, setConfirmText] = useState("");
 
   function toggleSound(v: boolean) {
@@ -128,7 +131,7 @@ export function SoloSettings({
 
       <Card title="Help & feedback">
         <p className="mb-5 text-muted">Found a bug, have an idea, or a question you think everyone should play? Tell us. A real person reads every message.</p>
-        <FeedbackHub userId={profile.id} threads={feedback.threads} unread={feedback.unread} spicyOpen={false} />
+        <FeedbackHub threads={feedback.threads} unread={feedback.unread} spicyOpen={false} />
       </Card>
 
       <Card title="Account">
@@ -144,13 +147,14 @@ export function SoloSettings({
           onSubmit={(e) => {
             e.preventDefault();
             start(async () => {
-              const res = await deleteAccount(confirmText.trim().toLowerCase());
+              const res = await deleteAccount(confirmText.trim().toLowerCase(), deleteWhy);
               if (!res.ok) return void toast.error(res.error);
               window.location.assign("/?deleted=1");
             });
           }}
           className="flex flex-col gap-4"
         >
+          <DeleteReasonField value={deleteWhy} onChange={setDeleteWhy} />
           <TextField label='Type "delete" to confirm' value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />
           <div className="flex justify-end gap-3">
             <Button variant="ghost" onClick={() => setDeleteOpen(false)}>Keep my account</Button>

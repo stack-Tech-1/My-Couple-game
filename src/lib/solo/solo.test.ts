@@ -20,8 +20,8 @@ describe("Solo catalog", () => {
       expect(isSoloGame(g.id)).toBe(true);
       expect(isPlusGame(g.id)).toBe(false);
     }
-    // Bots only play free games.
-    for (const g of SOLO_GAMES.filter((x) => x.kind === "bot")) expect(isPlusGame(g.base!)).toBe(false);
+    // Bots only play free games, apart from chess: there, only Beginner is free (chess-bot.test).
+    for (const g of SOLO_GAMES.filter((x) => x.kind === "bot" && x.base !== "chess")) expect(isPlusGame(g.base!)).toBe(false);
   });
 });
 

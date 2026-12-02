@@ -36,7 +36,7 @@ test("sealed notes, private photos and room-scoped lists hold up against direct 
     // --- Memory Lane storage: room members only
     const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
     const path = `${roomId}/test.png`;
-    const { error: up } = await ca.storage.from("memories").upload(path, png, { contentType: "image/png" });
+    const { error: up } = await admin.storage.from("memories").upload(path, png, { contentType: "image/png" });
     expect(up).toBeNull();
     const { error: eveUp } = await ce.storage.from("memories").upload(`${roomId}/evil.png`, png, { contentType: "image/png" });
     expect(eveUp).not.toBeNull();

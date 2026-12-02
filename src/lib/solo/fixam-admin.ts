@@ -3,6 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { cleanPhoto } from "@/lib/media/clean";
 import { currentAdmin } from "@/lib/admin/server";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import type { ActionResult } from "@/lib/room/types";
@@ -60,9 +61,10 @@ export async function addPicture(form: FormData): Promise<ActionResult<{ id: str
     const d = details.safeParse(JSON.parse(String(form.get("details") ?? "{}")));
     if (!d.success) return { ok: false, error: d.error.issues[0]?.message ?? "Check the details." };
     const admin = supabaseAdmin();
-    const ext = file.type === "image/webp" ? "webp" : file.type === "image/png" ? "png" : "jpg";
-    const path = `${randomUUID()}.${ext}`;
-    const { error: up } = await admin.storage.from("fixam").upload(path, file, { contentType: file.type, upsert: false });
+    const photo = await cleanPhoto(new Uint8Array(await file.arrayBuffer()), 1600);
+    if (!photo) return { ok: false, error: "Use a JPG, PNG or WebP photo." };
+    const path = `${randomUUID()}.jpg`;
+    const { error: up } = await admin.storage.from("fixam").upload(path, photo, { contentType: "image/jpeg", upsert: false });
     if (up) return { ok: false, error: "Couldn't upload the photo. Try again?" };
     const { data: last } = await admin.from("fixam_pictures").select("sort").order("sort", { ascending: false }).limit(1).maybeSingle();
     const { data, error } = await admin

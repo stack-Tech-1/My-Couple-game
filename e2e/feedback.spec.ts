@@ -17,8 +17,8 @@ test("feedback and suggestions hold up against direct access", async () => {
     expect((await ca.from("feedback").insert({ user_id: b.id, kind: "idea", body: "pretending" })).error).not.toBeNull();
     expect((await ca.from("feedback").insert({ user_id: a.id, kind: "idea", body: "sneaky", status: "done" })).error).not.toBeNull();
     expect((await ca.from("feedback").insert({ user_id: a.id, kind: "idea", body: "their file", screenshot_path: `${b.id}/x.jpg` })).error).not.toBeNull();
-    // Screenshots only in your own folder.
-    expect((await ca.storage.from("feedback").upload(`${a.id}/s.png`, PNG, { contentType: "image/png" })).error).toBeNull();
+    // Screenshots are readable only by whoever sent them.
+    expect((await admin.storage.from("feedback").upload(`${a.id}/s.png`, PNG, { contentType: "image/png" })).error).toBeNull();
     expect((await ca.storage.from("feedback").upload(`${b.id}/s.png`, PNG, { contentType: "image/png" })).error).not.toBeNull();
     expect((await ce.storage.from("feedback").download(`${a.id}/s.png`)).error).not.toBeNull();
     // Others see nothing; nobody can fake a team reply.

@@ -7,7 +7,7 @@ import { Button } from "@/design/Button";
 import { TextField } from "@/design/Field";
 import { Icon } from "@/design/icons";
 import { toast } from "@/design/toast";
-import { supabaseBrowser } from "@/lib/supabase/browser";
+import { uploadFile } from "@/lib/media/upload";
 import { useRoom } from "@/lib/realtime/RoomProvider";
 import { ReportDialog } from "@/components/safety/ReportDialog";
 import { addMemory, answerMemory, deleteMemory } from "@/lib/romantic/actions";
@@ -74,16 +74,14 @@ function AddMemory({ onDone }: { onDone: () => void }) {
     start(async () => {
       try {
         const blob = await prepareImage(file);
-        const path = `${bundle.room.id}/${crypto.randomUUID()}.jpg`;
-        const { error } = await supabaseBrowser().storage.from("memories").upload(path, blob, { contentType: "image/jpeg", upsert: false });
-        if (error) throw error;
+        const { path } = await uploadFile("memory", blob, { roomId: bundle.room.id });
         const res = await addMemory({ path, prompt, takenOn: takenOn || null });
         if (!res.ok) return void toast.error(res.error);
         toast.success("Added to Memory Lane.");
         router.refresh();
         onDone();
-      } catch {
-        toast.error("Couldn't upload that photo.", "Try a smaller one, or check your connection.");
+      } catch (e) {
+        toast.error("Couldn't upload that photo.", e instanceof Error && e.message.includes("one day") ? e.message : "Try a smaller one, or check your connection.");
       }
     });
   };

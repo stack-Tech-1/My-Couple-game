@@ -13,6 +13,7 @@ const KNOWN: [RegExp, string][] = [
   [/only the owner/i, "Only the room's owner can do that."],
   [/only in a couple room/i, "That's only for couple rooms."],
   [/leave the room instead/i, "To remove yourself, leave the room from its settings."],
+  [/captcha/i, "We couldn't check you're a person. Reload the page and try again, or use Google."],
   [/not signed in|JWT|session/i, "You've been signed out. Sign back in and we'll pick up where you left off."],
   [/Failed to fetch|NetworkError|network/i, "Couldn't reach the server. Is the Wi-Fi napping?"],
 ];

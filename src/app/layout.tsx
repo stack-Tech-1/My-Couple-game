@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { APP_DESCRIPTION, APP_NAME, APP_TAGLINE, siteUrl } from "@/lib/config";
 import { ServiceWorker } from "@/components/ServiceWorker";
 import Script from "next/script";
+import { themeBoot } from "@/lib/csp";
 
 // Analytics are off unless explicitly configured. Only event names are ever sent (see lib/analytics).
 const plausibleDomain = process.env.NEXT_PUBLIC_ANALYTICS_PROVIDER === "plausible" ? process.env.NEXT_PUBLIC_ANALYTICS_DOMAIN : undefined;
@@ -25,9 +26,6 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#120c0e" },
   ],
 };
-
-// Applies the saved theme before first paint so night mode never flashes paper.
-const themeBoot = `try{var t=localStorage.getItem("amah-theme")||"auto";if(t==="night"||(t==="auto"&&matchMedia("(prefers-color-scheme: dark)").matches)){document.documentElement.dataset.theme="night"}}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
