@@ -77,7 +77,7 @@ export const GAMES: GameMeta[] = [
   { id: "ludo", name: "Ludo", category: "competitive", estimatedMinutes: 20, scored: true, maxPlayers: 4, tagline: "Roll a six and pretend you're not gloating." },
   { id: "ayo", name: "Ayo", category: "competitive", estimatedMinutes: 12, scored: true, tagline: "Sow, count, capture. The oldest trash talk there is." },
   { id: "word-duel", name: "Word Duel", category: "competitive", estimatedMinutes: 5, scored: true, maxPlayers: 8, tagline: "Same five letters. You only see their colours." },
-  { id: "tank-yard", name: "Tank Clash", category: "competitive", estimatedMinutes: 8, scored: true, tagline: "Live tank battles in the Apapa yard. Shells bounce. First to three rounds." },
+  { id: "tank-yard", name: "Tank Clash", category: "competitive", estimatedMinutes: 8, scored: true, maxPlayers: 6, tagline: "Live tank battles in the Apapa yard. Shells bounce. First to three rounds." },
   { id: "reflex-duel", name: "Reflex Duel", category: "competitive", estimatedMinutes: 3, scored: true, maxPlayers: 8, tagline: "Wait for it. Wait for it. Don't." },
   { id: "chess", name: "Chess", category: "competitive", estimatedMinutes: 20, scored: true, tagline: "The oldest grudge match there is. Take your time." },
   { id: "spell-am", name: "Spell Am", category: "competitive", estimatedMinutes: 20, scored: true, maxPlayers: 4, tagline: "Seven letters, one board. Wahala scores extra." },
@@ -121,7 +121,7 @@ export const GAMES: GameMeta[] = [
 ];
 
 /** The games friend rooms get (for now, played one friend against another). */
-export const FRIEND_GAMES = ["whot", "ludo", "ayo", "word-duel", "reflex-duel", "connect-four", "naija-landlord", "spell-am", "chess", "draughts", "tic-tac-toe", "box-am", "draw-guess", "riddles", "dont-laugh", "most-likely"] as const;
+export const FRIEND_GAMES = ["whot", "ludo", "ayo", "word-duel", "reflex-duel", "connect-four", "naija-landlord", "spell-am", "chess", "draughts", "tic-tac-toe", "box-am", "draw-guess", "riddles", "dont-laugh", "most-likely", "tank-yard"] as const;
 export const isFriendGame = (id: string) => (FRIEND_GAMES as readonly string[]).includes(id);
 
 export const gameMeta = (id: string): GameMeta | undefined => GAMES.find((g) => g.id === id);

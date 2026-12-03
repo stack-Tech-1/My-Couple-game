@@ -89,3 +89,50 @@ describe("the yard for two", () => {
     ]);
   });
 });
+
+describe("Tank Clash with friends", () => {
+  const six = ["a", "b", "c", "d", "e", "f"].map((c) => `00000000-0000-4000-8000-00000000000${c}`);
+  const st6 = (n: number) => Array.from({ length: n }, () => ({ hits: 0, kos: 0, hp: 3 }));
+  const playN = (s: TankYardState, w: number | null) => runMove(tankYard, s, { type: "round", result: "x".repeat(12) }, s.players[0]!, ctx({ k: s.key, r: s.round, w, st: st6(s.players.length) })).next as TankYardState;
+
+  it("everyone for themselves: each player's wins, first to three", () => {
+    let s = tankYard.initialState("key", six.slice(0, 4), { mode: "versus" }, ctx());
+    expect(s.wins).toEqual([0, 0, 0, 0]);
+    for (const w of [2, 1, 2, null, 2]) s = playN(s, w);
+    expect(s.wins).toEqual([0, 1, 3, 0]);
+    expect(tankYard.isOver(s)).toEqual({ over: true, winner: six[2] });
+  });
+
+  it("two teams: Gold against Blue, and the match ends without a single winner", () => {
+    let s = tankYard.initialState("key", six.slice(0, 5), { mode: "team" }, ctx());
+    for (const w of [1, 1, 0, 1]) s = playN(s, w);
+    expect(s.wins).toEqual([1, 3]);
+    expect(s.rounds.map((r) => r.won)).toEqual(["Blue team", "Blue team", "Gold team", "Blue team"]);
+    expect(tankYard.isOver(s)).toEqual({ over: true, complete: true });
+  });
+
+  it("line-ups: odd teams get a computer tank, sides alternate, everyone spawns on their own side", () => {
+    const names = ["A", "B", "C", "D", "E"];
+    const { players, slots } = tankRoster(names, "team");
+    expect(players).toHaveLength(6);
+    expect(players.filter((p) => p.bot)).toHaveLength(1);
+    expect(players.filter((p) => p.team === 0)).toHaveLength(3);
+    // Player i is on side i % 2, and their tank says so.
+    slots.forEach((tank, i) => expect(players[tank]!.team).toBe(i % 2));
+    // Gold tanks start low in the yard, Blue tanks high.
+    const s = newTank("k:1", "medium", players);
+    for (const t of s.tanks) expect(t.team === 0 ? t.y > 330 : t.y < 330).toBe(true);
+    // Four friends: two against two, no computer.
+    expect(tankRoster(["A", "B", "C", "D"], "team").players.some((p) => p.bot)).toBe(false);
+    // Everyone for themselves with six: six sides.
+    expect(new Set(tankRoster(["A", "B", "C", "D", "E", "F"], "versus").players.map((p) => p.team)).size).toBe(6);
+  });
+
+  it("a six-tank round ends", () => {
+    for (const mode of ["versus", "team"] as const) {
+      const s = newTank("k:2", "medium", tankRoster(["A", "B", "C", "D", "E", "F"], mode).players);
+      for (let i = 0; i < 95 * 30 && !s.over; i++) step(s, {}, 1 / 30);
+      expect(s.over).toBe(true);
+    }
+  });
+});

@@ -14,17 +14,15 @@ export const TANK_MODES: readonly TankMode[] = ["versus", "team"];
 /** Rounds needed to win the match, and the most rounds a match can run to (draws happen). */
 export const TANK_WINS = 3;
 export const TANK_MAX_ROUNDS = 7;
-/** The computer tanks in Same side play at Steady. */
+/** The computer tanks in Same side and Two teams play at Steady. */
 export const TEAM_BOT_LEVEL: Level = "medium";
-export const TEAM_BOTS = ["Sule", "Bisi"];
-
 export type Ticket = {
   /** Session id and round number: together they name the match on the server. */
   sid: string;
   r: number;
   /** The session's secret key (never shown to the phones' game view). */
   k: string;
-  /** Which player this is (0 or 1), and everyone's names in order. */
+  /** Which player this is, and everyone's names in order. */
   slot: number;
   names: string[];
   mode: TankMode;
@@ -35,38 +33,64 @@ export type RoundStat = { hits: number; kos: number; hp: number };
 export type RoundResult = {
   k: string;
   r: number;
-  /** The winning team (0 or 1), or null for a draw. */
+  /** The winning side, or null for a draw. */
   w: number | null;
   /** Each player's round, in slot order. */
   st: RoundStat[];
 };
 
+/** Two teams: which side each spawn point (in order) belongs to. Side 0 starts along the bottom. */
+const SIDE_OF_SPAWN = [0, 1, 1, 0, 0, 1];
+/** Two teams: gold-ish tanks against blue-ish ones, so a glance says who's with you. */
+const SIDE_LOOKS = [
+  ["yellow", "green", "cream"],
+  ["blue", "purple", "red"],
+];
+export const SIDE_NAMES = ["Gold team", "Blue team"];
+export const TEAM_BOTS = ["Sule", "Bisi", "Emeka"];
+
 /**
- * Who's in the yard. Against each other: just the two of you, in opposite corners. Same side: you two
- * along the bottom, two Steady computer tanks along the top.
+ * Who's in the yard, in spawn order (a tank's id is its place in this list), and which tank
+ * each player drives.
+ * - Against each other / everyone for themselves: every player on their own side.
+ * - Same side (two players): you two along the bottom, two Steady computer tanks along the top.
+ * - Two teams (three or more): players alternate sides; an odd one out gets a computer tank
+ *   on the smaller side.
  */
 export function tankRoster(names: string[], mode: TankMode): { players: Player[]; slots: number[] } {
-  const [a = "Player 1", b = "Player 2"] = names;
-  if (mode === "versus")
+  const n = Math.max(2, Math.min(6, names.length));
+  const named = Array.from({ length: n }, (_, i) => names[i] ?? `Player ${i + 1}`);
+  if (mode === "versus") return { players: named.map((name, i) => ({ name, team: i, bot: false })), slots: named.map((_, i) => i) };
+  if (n === 2)
     return {
       players: [
-        { name: a, team: 0, bot: false },
-        { name: b, team: 1, bot: false },
+        { name: named[0]!, team: 0, bot: false },
+        { name: TEAM_BOTS[0]!, team: 1, bot: true },
+        { name: TEAM_BOTS[1]!, team: 1, bot: true },
+        { name: named[1]!, team: 0, bot: false },
       ],
-      slots: [0, 1],
+      slots: [0, 3],
     };
-  return {
-    players: [
-      { name: a, team: 0, bot: false },
-      { name: TEAM_BOTS[0]!, team: 1, bot: true },
-      { name: TEAM_BOTS[1]!, team: 1, bot: true },
-      { name: b, team: 0, bot: false },
-    ],
-    slots: [0, 3],
-  };
+  const total = n % 2 ? n + 1 : n;
+  const queue = [named.map((_, i) => i).filter((i) => i % 2 === 0), named.map((_, i) => i).filter((i) => i % 2 === 1)];
+  const used = [0, 0];
+  const players: Player[] = [];
+  const slots: number[] = [];
+  let bots = 0;
+  for (let k = 0; k < total; k++) {
+    const side = SIDE_OF_SPAWN[k]!;
+    const look = SIDE_LOOKS[side]![used[side]!++]!;
+    const who = queue[side]!.shift();
+    if (who === undefined) players.push({ name: TEAM_BOTS[bots++]!, team: side, bot: true, look });
+    else {
+      slots[who] = k;
+      players.push({ name: named[who]!, team: side, bot: false, look });
+    }
+  }
+  return { players, slots };
 }
-/** Which team a player's tank is on: against each other, it's their own; in Same side it's 0. */
-export const teamOfSlot = (mode: TankMode, slot: number) => (mode === "versus" ? slot : 0);
+/** Which side a player is on: against each other, their own; Same side, 0; two teams, alternating. */
+export const sideOfSlot = (mode: TankMode, players: number, slot: number) => (mode === "versus" ? slot : players === 2 ? 0 : slot % 2);
 /** The round's seed: the same key and round always build the same yard. */
 export const roundSeed = (key: string, round: number) => `${key}:${round}`;
 

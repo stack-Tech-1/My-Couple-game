@@ -123,19 +123,22 @@ export function StartGame({ gameId, activeSessionId, plays = null }: { gameId: s
         <fieldset className="mt-8">
           <legend className="eyebrow mb-3 text-muted">Mode</legend>
           <div role="radiogroup" aria-label="Mode" className="grid gap-2.5 sm:grid-cols-2">
-            {modes.options.map((o, i) => (
-              <button
-                key={o.label}
-                type="button"
-                role="radio"
-                aria-checked={mode === i}
-                onClick={() => setMode(i)}
-                className={cn("rounded-[14px] border-[1.5px] px-4 py-3 text-left transition-colors", mode === i ? "border-fg bg-sunk" : "border-line hover:border-line-strong")}
-              >
-                <span className="block font-semibold">{o.label}</span>
-                <span className="mt-0.5 block text-[0.85rem] text-muted">{o.hint}</span>
-              </button>
-            ))}
+            {modes.options.map((opt, i) => {
+              const o = (friendsRoom && modes.friends?.[i]) || opt;
+              return (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === i}
+                  onClick={() => setMode(i)}
+                  className={cn("rounded-[14px] border-[1.5px] px-4 py-3 text-left transition-colors", mode === i ? "border-fg bg-sunk" : "border-line hover:border-line-strong")}
+                >
+                  <span className="block font-semibold">{o.label}</span>
+                  <span className="mt-0.5 block text-[0.85rem] text-muted">{o.hint}</span>
+                </button>
+              );
+            })}
           </div>
         </fieldset>
       ) : null}

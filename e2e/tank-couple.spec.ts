@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { admin, cleanup, pairedRoom, signInPath } from "./helpers";
+import { admin, cleanup, clientAs, friendRoom, onboardedUser, pairedRoom, signInPath } from "./helpers";
 
 /**
  * Tank Clash for two, against the local game server (npx wrangler dev -c workers/tank/wrangler.jsonc
@@ -76,5 +76,59 @@ test("tank clash for two: against each other needs Plus for both", async ({ brow
   } finally {
     await cleanup([a.id, b.id]);
     await ctx.close();
+  }
+});
+
+test("tank clash with friends: three friends in two teams, played to the end", async ({ browser }) => {
+  test.setTimeout(360_000);
+  const ada = await onboardedUser("Ada");
+  const bo = await onboardedUser("Bo", "moon");
+  const cy = await onboardedUser("Cy", "sun");
+  const crew = await friendRoom({ c: await clientAs(ada.email) }, [bo, cy]);
+  const ctx = await Promise.all([0, 1, 2].map(() => browser.newContext({ viewport: { width: 390, height: 844 } })));
+  const pages = (await Promise.all(ctx.map((c) => c.newPage()))) as [Page, Page, Page];
+  const [pa, pb, pc] = pages;
+  const errors: string[] = [];
+  for (const p of pages) p.on("pageerror", (e) => errors.push(e.message));
+  try {
+    await pa.goto(await signInPath(ada.email, `/room/${crew.id}`));
+    await pb.goto(await signInPath(bo.email, `/room/${crew.id}`));
+    await pc.goto(await signInPath(cy.email, `/room/${crew.id}`));
+    await pa.goto(`/room/${crew.id}/games/tank-yard`);
+    await pa.getByRole("radio", { name: /Two teams/ }).click();
+    await expect(pa.getByRole("radio", { name: /Everyone for themselves/ })).toBeVisible();
+    await pa.getByRole("checkbox", { name: "Bo" }).click();
+    await pa.getByRole("checkbox", { name: "Cy" }).click();
+    if (process.env.SHOTS_DIR) await pa.screenshot({ path: `${process.env.SHOTS_DIR}/tank-friends-start.png`, fullPage: true });
+    await pa.getByRole("button", { name: "Invite 2 friends" }).click();
+    await expect(pa).toHaveURL(/\/play\//);
+    const sessionId = pa.url().split("/play/")[1]!.split(/[?#]/)[0]!;
+    for (const p of [pb, pc]) {
+      await p.getByRole("button", { name: "Join" }).click();
+      await expect(p).toHaveURL(new RegExp(sessionId));
+    }
+    for (const p of pages) await expect(p.locator('[data-tour="tank-yard"] canvas')).toBeVisible({ timeout: 30_000 });
+    // Ada and Cy are Gold, Bo is Blue with a computer tank.
+    await expect(pa.getByText("Two teams. First to 3 rounds.")).toBeVisible();
+    await expect(pa.getByText("Gold team (you)")).toBeVisible();
+    await expect(pb.getByText("Blue team (you)")).toBeVisible();
+    for (const p of pages) await p.keyboard.down(" ");
+    if (process.env.SHOTS_DIR) {
+      await pa.waitForTimeout(4500);
+      await pa.screenshot({ path: `${process.env.SHOTS_DIR}/tank-friends-ada.png` });
+      await pb.screenshot({ path: `${process.env.SHOTS_DIR}/tank-friends-bo.png` });
+    }
+    await expect
+      .poll(async () => (await admin.from("game_sessions").select("status").eq("id", sessionId).single()).data?.status, { timeout: 300_000, intervals: [2000] })
+      .toBe("finished");
+    const { data: v } = await admin.from("game_views").select("view").eq("session_id", sessionId).eq("user_id", ada.id).single();
+    const view = v!.view as { rounds: { n: number; st: unknown[] }[]; wins: number[] };
+    expect(view.rounds.map((r) => r.n)).toEqual(view.rounds.map((_, i) => i + 1));
+    expect(view.rounds.every((r) => r.st.length === 3)).toBe(true);
+    expect(Math.max(...view.wins) === 3 || view.rounds.length === 7).toBe(true);
+    expect(errors).toEqual([]);
+  } finally {
+    await cleanup([ada.id, bo.id, cy.id]);
+    await Promise.all(ctx.map((c) => c.close()));
   }
 });

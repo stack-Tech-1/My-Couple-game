@@ -39,7 +39,7 @@ export default worker;
 
 type Seat = { ws: WebSocket | null; name: string; input: Input & { hold: boolean }; shot: { aim: number | null } | null; left: number | null };
 
-/** Stop a round nobody is in any more after this long. */
+/** Close a round nobody is connected to after this long. */
 const EMPTY_LIMIT_MS = 60_000;
 /** Start without a player who hasn't come after this long: their tank sits still. */
 const WAIT_LIMIT_MS = 45_000;
@@ -150,13 +150,16 @@ export class Match extends DurableObject<Env> {
     if (this.timer) return;
     let countFrom = 0;
     let shown = 3;
+    let lastSeen = Date.now();
     let last = Date.now();
     this.timer = setInterval(() => {
       const now = Date.now();
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const here = this.seats.filter((q) => q.ws);
-      if (!here.length && this.seats.every((q) => q.left !== null && now - q.left > EMPTY_LIMIT_MS)) return this.finish();
+      // Nobody connected for a while (everyone left, or the others never came): close the round.
+      if (here.length) lastSeen = now;
+      else if (now - lastSeen > EMPTY_LIMIT_MS) return this.finish();
       if (this.phase === "wait") {
         const missing = this.seats.filter((q) => !q.ws);
         if (!missing.length || (now - this.waitSince > WAIT_LIMIT_MS && here.length)) {

@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { GameProps } from "@/games/_engine/types";
 import { newTank, type TankEvent, type TankState } from "@/lib/solo/games/tank";
-import { TEAM_BOT_LEVEL, TANK_WINS, applyFrame, blendFrames, tankRoster, type ClientMsg, type Frame, type ServerMsg, type TankMode } from "@/lib/tank/net";
+import { SIDE_NAMES, TEAM_BOT_LEVEL, TANK_WINS, applyFrame, blendFrames, sideOfSlot, tankRoster, type ClientMsg, type Frame, type ServerMsg, type TankMode } from "@/lib/tank/net";
 import { CountOverlay, TankArena, type ArenaDriver, type Controls } from "@/components/tank/TankArena";
-import type { TankYardMove, TankYardView } from "./logic";
+import type { TankRound, TankYardMove, TankYardView } from "./logic";
 
 /** How far behind the server the yard is drawn, so tanks glide between frames. */
 const BEHIND_MS = 110;
 const MODE_NAME: Record<TankMode, string> = { versus: "Against each other", team: "Same side" };
+const GROUP_MODE_NAME: Record<TankMode, string> = { versus: "Everyone for themselves", team: "Two teams" };
 
 type Phase = "connecting" | "wait" | "count" | "play" | "over" | "lost";
 type Net = {
@@ -185,58 +186,104 @@ export function TankYardBoard({ view, me, names, sendMove, sessionId, soundOn }:
   };
 
   const live = !view.done && playRound === view.round;
-  const { driver, meId, yard, net } = useTankRound(live ? sessionId : undefined, playRound, ordered, view.mode, mySlot, report);
+  const { driver, meId, net } = useTankRound(live ? sessionId : undefined, playRound, ordered, view.mode, mySlot, report);
 
-  const [us, them] = view.mode === "team" ? [view.wins[0] ?? 0, view.wins[1] ?? 0] : [view.wins[mySlot] ?? 0, view.wins[1 - mySlot] ?? 0];
-  const themName = view.mode === "team" ? "Computer" : otherName;
+  const n = view.players.length;
+  const group = n > 2;
+  const mySide = sideOfSlot(view.mode, n, mySlot);
+  const who = (p: string) => (p === me ? "You" : (names[p] ?? "Player"));
+  /** Who a round went to, and whether that was you (or your side). */
+  const winnerOf = (r: TankRound): { label: string; mine: boolean } | null => {
+    if (r.won === null) return null;
+    if (view.mode === "versus") return { label: who(r.won), mine: r.won === me };
+    if (!group) return r.won === "us" ? { label: "You two", mine: true } : { label: "The computer", mine: false };
+    const side = r.side ?? (r.won === SIDE_NAMES[1] ? 1 : 0);
+    return { label: SIDE_NAMES[side]!, mine: side === mySide };
+  };
   const last = view.rounds[view.rounds.length - 1];
-  const lastLine = !last
-    ? null
-    : last.won === null
-      ? `Round ${last.n} was a draw.`
-      : view.mode === "team"
-        ? last.won === "us"
-          ? `You two won round ${last.n}.`
-          : `The computer won round ${last.n}.`
-        : last.won === me
-          ? `You won round ${last.n}.`
-          : `${otherName} won round ${last.n}.`;
+  const lastWin = last ? winnerOf(last) : null;
+  const lastLine = !last ? null : lastWin ? `${lastWin.label} won round ${last.n}.` : `Round ${last.n} was a draw.`;
 
-  const myTeam = yard.tanks[meId]?.team ?? 0;
-  const overLine = net.winner === null ? "A draw." : net.winner === myTeam ? (view.mode === "team" ? "Your side won the round." : "You won the round.") : view.mode === "team" ? "The computer won the round." : `${otherName} won the round.`;
+  const w = net.winner;
+  const overLine =
+    w === null
+      ? "A draw."
+      : view.mode === "versus"
+        ? w === mySide
+          ? "You won the round."
+          : `${names[view.players[w] ?? ""] ?? "Someone"} won the round.`
+        : !group
+          ? w === mySide
+            ? "Your side won the round."
+            : "The computer won the round."
+          : w === mySide
+            ? "Your team won the round."
+            : `${SIDE_NAMES[w]} won the round.`;
 
   let overlay: React.ReactNode = null;
   if (!live && !view.done) overlay = <Banner title={lastLine ?? "Next round"} line={`Round ${view.round} is coming up.`} />;
   else if (net.phase === "connecting") overlay = <Banner title="Into the yard…" />;
-  else if (net.phase === "wait") overlay = <Banner title={`Waiting for ${net.waitFor.join(" and ")}`} line="The round starts when you're both here." />;
+  else if (net.phase === "wait") overlay = <Banner title={`Waiting for ${listOf(net.waitFor)}`} line={group ? "The round starts when everyone is here." : "The round starts when you're both here."} />;
   else if (net.phase === "count") overlay = <CountOverlay n={net.count} />;
   else if (net.phase === "over") overlay = <Banner title={overLine} line="Counting the round…" />;
   else if (net.phase === "lost") overlay = <Banner title="Connection lost" line={net.error ?? "Getting back in…"} />;
 
+  const mates = view.players.filter((p, i) => p !== me && sideOfSlot(view.mode, n, i) === mySide).map((p) => names[p] ?? "Player");
+  const label =
+    view.mode === "versus"
+      ? group
+        ? "Every tank for itself."
+        : `${otherName} is your opponent.`
+      : group
+        ? `You're on the ${SIDE_NAMES[mySide]}${mates.length ? ` with ${listOf(mates)}` : ""}.`
+        : `You and ${otherName} are on the same side.`;
+  const modeName = group ? GROUP_MODE_NAME[view.mode] : MODE_NAME[view.mode];
+
+  // The score: one bar for two sides, or each player's rounds when everyone is on their own.
+  const sides: [string, number, string, number] | null =
+    view.mode === "versus"
+      ? group
+        ? null
+        : ["You", view.wins[mySlot] ?? 0, otherName, view.wins[1 - mySlot] ?? 0]
+      : group
+        ? [`${SIDE_NAMES[mySide]} (you)`, view.wins[mySide] ?? 0, SIDE_NAMES[1 - mySide]!, view.wins[1 - mySide] ?? 0]
+        : ["You two", view.wins[0] ?? 0, "Computer", view.wins[1] ?? 0];
+
   return (
     <div>
       <p className="mb-1.5 text-center text-[0.85rem] font-semibold text-muted">
-        {MODE_NAME[view.mode]}. First to {TANK_WINS} rounds.
+        {modeName}. First to {TANK_WINS} rounds.
       </p>
-      <div className="mx-auto mb-3 grid max-w-[440px] grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-[14px] bg-[#0c2636] px-3.5 py-2 font-extrabold text-[#f3efe3]" aria-label={`Score: ${view.mode === "team" ? "you two" : "you"} ${us}, ${themName} ${them}`}>
-        <span className="truncate text-[0.9rem]">{view.mode === "team" ? "You two" : "You"}</span>
-        <span className="whitespace-nowrap text-[1.45rem] leading-none tabular-nums text-[#ffc21a]">
-          {us} – {them}
-        </span>
-        <span className="truncate text-right text-[0.9rem]">{themName}</span>
-      </div>
+      {sides ? (
+        <div className="mx-auto mb-3 grid max-w-[440px] grid-cols-[1fr_auto_1fr] items-center gap-2 rounded-[14px] bg-[#0c2636] px-3.5 py-2 font-extrabold text-[#f3efe3]" aria-label={`Score: ${sides[0]} ${sides[1]}, ${sides[2]} ${sides[3]}`}>
+          <span className="truncate text-[0.9rem]">{sides[0]}</span>
+          <span className="whitespace-nowrap text-[1.45rem] leading-none tabular-nums text-[#ffc21a]">
+            {sides[1]} – {sides[3]}
+          </span>
+          <span className="truncate text-right text-[0.9rem]">{sides[2]}</span>
+        </div>
+      ) : (
+        <ul aria-label="Rounds won" className="mx-auto mb-3 flex max-w-[440px] flex-wrap justify-center gap-1.5">
+          {view.players.map((p, i) => (
+            <li key={p} className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[0.85rem] font-extrabold ${p === me ? "bg-[#ffc21a] text-[#1d1512]" : "bg-[#0c2636] text-[#f3efe3]"}`}>
+              <span className="max-w-[6.5rem] truncate">{who(p)}</span>
+              <span className="tabular-nums">{view.wins[i] ?? 0}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {view.done ? (
         <p className="glass rounded-[18px] px-4 py-3 text-center font-semibold">{lastLine}</p>
       ) : (
-        <TankArena key={playRound} driver={driver} meId={meId} soundOn={soundOn ?? false} overlay={overlay} label={view.mode === "team" ? `You and ${otherName} are on the same side.` : `${otherName} is your opponent.`} />
+        <TankArena key={playRound} driver={driver} meId={meId} soundOn={soundOn ?? false} overlay={overlay} label={label} />
       )}
       {view.rounds.length ? (
         <ol className="mt-4 flex flex-wrap justify-center gap-1.5 text-[0.8rem] font-bold" aria-label="Rounds so far">
           {view.rounds.map((r) => {
-            const mine = view.mode === "team" ? r.won === "us" : r.won === me;
+            const win = winnerOf(r);
             return (
-              <li key={r.n} className={`rounded-full px-2.5 py-1 ${r.won === null ? "bg-sunk text-muted" : mine ? "bg-[#ffc21a] text-[#1d1512]" : "bg-[#0c2636] text-[#f3efe3]"}`}>
-                {r.n}: {r.won === null ? "Draw" : mine ? (view.mode === "team" ? "You two" : "You") : view.mode === "team" ? "Computer" : otherName}
+              <li key={r.n} className={`rounded-full px-2.5 py-1 ${!win ? "bg-sunk text-muted" : win.mine ? "bg-[#ffc21a] text-[#1d1512]" : "bg-[#0c2636] text-[#f3efe3]"}`}>
+                {r.n}: {win ? win.label : "Draw"}
               </li>
             );
           })}
@@ -245,6 +292,9 @@ export function TankYardBoard({ view, me, names, sendMove, sessionId, soundOn }:
     </div>
   );
 }
+
+/** "Ada", "Ada and Bo", "Ada, Bo and Chi". */
+const listOf = (xs: string[]) => (xs.length < 2 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 function Banner({ title, line }: { title: string; line?: string }) {
   return (

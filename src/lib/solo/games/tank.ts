@@ -298,7 +298,7 @@ export function yardMap(s: TankState) {
 
 // ---------- a new game
 
-export type Player = { name: string; team: number; bot: boolean };
+export type Player = { name: string; team: number; bot: boolean; /** Paint colour; by spawn order when absent. */ look?: string };
 /** Solo: you against three computer tanks, every tank for itself. */
 export const soloRoster = (myName: string): Player[] => [{ name: myName, team: 0, bot: false }, ...BOT_NAMES.slice(0, 3).map((name, i) => ({ name, team: i + 1, bot: true }))];
 
@@ -308,7 +308,7 @@ export function newTank(seed: string, level: Level, players: Player[], seconds =
   s.tanks = players.slice(0, SPAWNS.length).map((p, i) => {
     const [x, y] = SPAWNS[i]!;
     const a = y > H / 2 ? -Math.PI / 2 : Math.PI / 2;
-    return { id: i, name: p.name, team: p.team, look: LOOKS[i]!, bot: p.bot, x, y, a, ta: a, hp: HP, cd: p.bot ? 1.8 : 0.3, safe: 2, fast: 0, shield: 0, tri: 0, hits: 0, kos: 0, vx: 0, vy: 0, think: 0, path: [], sees: 0, dodge: null };
+    return { id: i, name: p.name, team: p.team, look: p.look ?? LOOKS[i]!, bot: p.bot, x, y, a, ta: a, hp: HP, cd: p.bot ? 1.8 : 0.3, safe: 2, fast: 0, shield: 0, tri: 0, hits: 0, kos: 0, vx: 0, vy: 0, think: 0, path: [], sees: 0, dodge: null };
   });
   return s;
 }
