@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ICON_RATIO } from "./icon-art";
 
 /**
  * Tile illustrations. One shared language: 160x110 canvas, 2px ink line,
@@ -414,6 +415,20 @@ const art: Record<string, (a: string) => ReactNode> = {
 };
 
 export function GameArt({ id, accent, className, title }: ArtProps) {
+  // A painted icon (scripts/art/build-icons.mjs), shown in the same space the drawing takes.
+  if (ICON_RATIO[id]) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={`/games/icons/${id}.webp`}
+        alt={title ?? ""}
+        aria-hidden={title ? undefined : true}
+        draggable={false}
+        className={className}
+        style={{ aspectRatio: "160 / 110", objectFit: "contain", filter: "drop-shadow(0 5px 5px rgba(28,20,22,.25))" }}
+      />
+    );
+  }
   const draw = art[id];
   return (
     <svg viewBox="0 0 160 110" className={className} role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>

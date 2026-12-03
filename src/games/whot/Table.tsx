@@ -28,26 +28,29 @@ export function ShapeGlyph({ shape, size = 40, color = INK }: { shape: Shape; si
 const shapeName = (s: Card["shape"]) => (s === "whot" ? "Whot" : s);
 export const cardLabel = (c: Card) => (c.shape === "whot" ? "Whot 20" : `${c.n} ${c.shape}`);
 
+/**
+ * A card's face: Amah's own shapes and numbers (always right) printed in wine ink on aged paper
+ * (/games/cards/face.webp). The Whot 20 is the painted ornate card (/games/cards/whot20.webp).
+ */
 export function WhotFace({ card }: { card: Card }) {
   if (card.shape === "whot") {
-    return (
-      <div className="relative flex h-full w-full flex-col items-center justify-center bg-[#5b1a2b] text-[#f3d9a6]">
-        <span className="absolute left-1.5 top-1 text-[0.8rem] font-extrabold">20</span>
-        <span className="display -rotate-12 text-[1.25rem] font-semibold tracking-tight">Whot</span>
-        <span className="absolute bottom-1 right-1.5 rotate-180 text-[0.8rem] font-extrabold">20</span>
-      </div>
-    );
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src="/games/cards/whot20.webp" alt="" draggable={false} className="h-full w-full scale-[1.04] object-cover" />;
   }
+  const corner = (
+    <>
+      <span className="display text-[1rem] font-bold">{card.n}</span>
+      <ShapeGlyph shape={card.shape} size={11} />
+    </>
+  );
   return (
-    <div className="relative flex h-full w-full items-center justify-center">
-      <span className="absolute left-1.5 top-1 flex flex-col items-center text-[0.85rem] font-extrabold leading-none" style={{ color: INK }}>
-        {card.n}
-        <ShapeGlyph shape={card.shape} size={10} />
+    <div className="relative flex h-full w-full items-center justify-center" style={{ background: "url(/games/cards/face.webp) center / cover" }}>
+      <span className="absolute left-1.5 top-1 flex flex-col items-center leading-none" style={{ color: INK }}>
+        {corner}
       </span>
-      <ShapeGlyph shape={card.shape} size={38} />
-      <span className="absolute bottom-1 right-1.5 flex rotate-180 flex-col items-center text-[0.85rem] font-extrabold leading-none" style={{ color: INK }}>
-        {card.n}
-        <ShapeGlyph shape={card.shape} size={10} />
+      <ShapeGlyph shape={card.shape} size={42} />
+      <span className="absolute bottom-1 right-1.5 flex rotate-180 flex-col items-center leading-none" style={{ color: INK }}>
+        {corner}
       </span>
     </div>
   );
