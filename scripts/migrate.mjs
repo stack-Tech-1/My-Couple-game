@@ -23,9 +23,11 @@ if (!url) {
 }
 
 const dir = path.resolve("supabase/migrations");
-// --upto 0038 stops after that number (for changes that must wait until the new site is live).
+// --upto 0038 (or a bare 0038) stops after that number (for changes that must wait until the new
+// site is live). npm swallows "--upto" unless you write "npm run db:migrate -- -- --upto", so a bare
+// four-digit number counts too.
 const uptoArg = process.argv.indexOf("--upto");
-const upto = uptoArg > -1 ? process.argv[uptoArg + 1] : null;
+const upto = uptoArg > -1 ? process.argv[uptoArg + 1] : (process.argv.slice(2).find((a) => /^\d{4}$/.test(a)) ?? null);
 const files = fs.readdirSync(dir).filter((f) => f.endsWith(".sql") && (!upto || f.slice(0, 4) <= upto)).sort();
 const client = new pg.Client({ connectionString: url, ssl: { rejectUnauthorized: false } });
 await client.connect();

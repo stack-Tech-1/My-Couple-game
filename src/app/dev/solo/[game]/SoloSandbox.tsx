@@ -17,6 +17,7 @@ const games: Record<string, React.ComponentType<{ api: AnyApi }>> = {
   "mosquito-wahala": dynamic(() => import("@/components/solo/games/MosquitoWahala").then((m) => m.MosquitoWahala), { ssr: false }),
   "mama-put": dynamic(() => import("@/components/solo/games/MamaPut").then((m) => m.MamaPut), { ssr: false }),
   "okada-rush": dynamic(() => import("@/components/solo/games/OkadaRush").then((m) => m.OkadaRush), { ssr: false }),
+  "tank-clash": dynamic(() => import("@/components/solo/games/TankClash").then((m) => m.TankClash), { ssr: false }),
   "bash-am": dynamic(() => import("@/components/solo/games/BashAm").then((m) => m.BashAm), { ssr: false }),
 };
 
@@ -35,7 +36,7 @@ export function SoloSandbox({ gameId }: { gameId: string }) {
   const skin = q.get("skin") ?? undefined;
   const everything = gameId === "okada-rush" ? GEAR.map((g) => g.id) : UPGRADES.map((u) => u.id);
   const api = useMemo<AnyApi>(
-    () => ({ seed: `sandbox-${round}`, mode, extras: { owned: shop === "all" ? everything : shop.split(",").filter(Boolean), tutorial: tut, skin }, saved: null, paused, save: () => {}, end: (s) => setScore(s), sound: (n) => playSound(n), soundOn: true, target: null }),
+    () => ({ seed: `sandbox-${round}`, mode, extras: { owned: shop === "all" ? everything : shop.split(",").filter(Boolean), tutorial: tut, skin }, saved: null, paused, save: () => {}, end: (s) => setScore(s), sound: (n) => playSound(n), soundOn: true, target: null, free: false }),
     [round, paused, mode, shop, tut, skin, everything],
   );
   const Game = games[gameId];

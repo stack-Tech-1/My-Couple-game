@@ -41,6 +41,11 @@ export const SOLO_TOURS: Record<string, TourStep[]> = {
     { title: "Dodge the pepper", body: ["A pepper in your basket costs a life. Three peppers and you're out.", "Dropping food doesn't cost a life, but it breaks your combo."] },
     { target: "catch-basket", title: "Combos", body: ["Three good catches in a row and your points start multiplying.", "Golden puff-puff is worth triple. It gets faster as you go."] },
   ],
+  "tank-clash": [
+    { target: "tank-stick", title: "Drive", body: ["Put your thumb anywhere on the left pad and drag the way you want to go.", "Your turret turns to the nearest tank it can see."] },
+    { target: "tank-fire", title: "Fire", body: ["Tap the right pad to fire at that tank.", "Or drag it to aim yourself: the dotted line shows where the shell will bounce. Let go to fire."] },
+    { target: "tank-yard", title: "Last tank rolling", body: ["Three hits and a tank is out. Shells bounce off containers twice, and your own never hurt you.", "Shoot the barriers and crates open, and grab the pickups: a spanner fixes one hit."] },
+  ],
   "mosquito-wahala": [
     { target: "mosquito-room", title: "Protect your sleep", body: ["Mosquitoes zig-zag down towards your bed. Each one that gets there bites you.", "Five bites and the night is over."] },
     { target: "mosquito-can", title: "Spray am", body: ["Drag the can under them. It sprays by itself.", "Big ones take three puffs."] },

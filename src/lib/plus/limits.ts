@@ -6,7 +6,7 @@ import { FREE_PLAYS_PER_DAY, countsAsPlay, freePlaysFor, lagosDayBounds, type Fr
 import { lackingPlus, plusLive } from "./server";
 
 const open = (resetsAt: string): FreePlays => ({ limited: false, used: 0, left: Infinity, resetsAt });
-const counted = (used: number, resetsAt: string): FreePlays => ({ limited: true, used, left: Math.max(0, FREE_PLAYS_PER_DAY - used), resetsAt });
+const counted = (used: number, resetsAt: string, max = FREE_PLAYS_PER_DAY): FreePlays => ({ limited: true, used, left: Math.max(0, max - used), resetsAt });
 
 /** Is this a free room (nobody in it has Plus, and Plus is live)? */
 export async function freeRoom(memberIds: string[]): Promise<boolean> {
@@ -51,7 +51,7 @@ export async function soloFreePlays(userId: string, gameId: string, at = Date.no
     const levels = [...new Set(modes)];
     return { limited: true, used: levels.length, left: Math.max(0, freePlaysFor(gameId) - levels.length), resetsAt: end, modes: levels };
   }
-  return counted(modes.length, end);
+  return counted(modes.length, end, freePlaysFor(gameId));
 }
 
 /** Every Solo game's plays today for one person, in one read (for the Solo home). */

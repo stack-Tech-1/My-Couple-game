@@ -3,6 +3,7 @@
 import { AdireFill } from "@/design/adire";
 import { useGameFlags } from "@/lib/games/FlagsProvider";
 import { SOLO_GAMES, SOLO_LOOK } from "@/lib/solo/catalog";
+import { PLUS_ONLY_SOLO } from "@/lib/plus/plans";
 import { SoloCard } from "./SoloCard";
 
 /** The Games tab's first shelf: Solo games, free for everyone, no partner needed. */
@@ -25,7 +26,7 @@ export function SoloShelf() {
       <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
         {games.map((g) => (
           <li key={g.id}>
-            <SoloCard game={g} tag={g.kind === "daily" || g.id === "fix-am" ? "Daily" : isNew(g.id) ? "New" : undefined} />
+            <SoloCard game={g} tag={g.kind === "daily" || g.id === "fix-am" ? "Daily" : PLUS_ONLY_SOLO.has(g.id) ? "Plus" : isNew(g.id) ? "New" : undefined} />
           </li>
         ))}
       </ul>

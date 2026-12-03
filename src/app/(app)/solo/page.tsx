@@ -8,15 +8,15 @@ import { soloContext } from "@/lib/solo/context";
 import { incomingChallenges, myBests } from "@/lib/solo/server";
 import { getGameFlags } from "@/lib/games/flags.server";
 import { soloFreePlaysAll } from "@/lib/plus/limits";
-import { freePlaysFor, isPlusOnlySolo } from "@/lib/plus/plans";
+import { PLUS_ONLY_SOLO, freePlaysFor, isPlusOnlySolo } from "@/lib/plus/plans";
 
 export default async function SoloHome() {
   const ctx = await soloContext();
   const [bests, challenges, flags, plays] = await Promise.all([myBests(ctx.user.id), incomingChallenges(ctx.user.id), getGameFlags(), soloFreePlaysAll(ctx.user.id)]);
   // Without Plus: each game twice a day. A used-up game says so on its card.
   const usedUp = (id: string) => plays.limited && id !== "oro" && (plays.used[id] ?? 0) >= freePlaysFor(id);
-  // Smash without Plus: its first wall is a free taste.
-  const tagFor = (id: string, otherwise?: string) => (usedUp(id) ? "Back at midnight" : plays.limited && isPlusOnlySolo(id) ? "Wall 1 free" : otherwise);
+  // Smash without Plus: its first wall is a free taste. Tank Clash: a free minute a day, otherwise Plus.
+  const tagFor = (id: string, otherwise?: string) => (usedUp(id) ? "Back at midnight" : plays.limited && isPlusOnlySolo(id) ? (PLUS_ONLY_SOLO.has(id) ? "1 minute free" : "Wall 1 free") : otherwise);
   const live = SOLO_GAMES.filter((g) => !flags.off.includes(g.id));
   const bestOf = (id: string, mode = "normal") => bests.find((b) => b.gameId === id && b.mode === mode);
   const note = (id: string) => {
@@ -42,7 +42,7 @@ export default async function SoloHome() {
             <span className="cut-sm bg-marigold px-2.5 py-0.5 text-[0.8rem] font-extrabold text-[#1b1519]">Free</span>
           </div>
           <p className="mt-1.5 font-semibold">Quick games, no partner needed. Beat your best, then beat your friends.</p>
-          {plays.limited ? <p className="mt-1 text-[0.85rem] text-muted">Most games are free twice a day, Zobo Sort gives one free level a day, and Smash, Mama Put and Okada Rush let you try their first levels. Challenges and today&apos;s word are always open.</p> : null}
+          {plays.limited ? <p className="mt-1 text-[0.85rem] text-muted">Most games are free twice a day, Zobo Sort gives one free level a day, Smash, Mama Put and Okada Rush let you try their first levels, and Tank Clash gives you one free minute a day. Challenges and today&apos;s word are always open.</p> : null}
           {plays.limited ? (
             // Plus belongs to the person: with a room it's managed there, without one in Solo.
             <Link prefetch={false} href={ctx.homeRoomId ? `/room/${ctx.homeRoomId}/settings/plus` : "/solo/plus"} className="cut-sm mt-3 inline-flex items-center gap-1.5 bg-fg px-4 py-2.5 text-[0.9rem] font-extrabold text-bg">

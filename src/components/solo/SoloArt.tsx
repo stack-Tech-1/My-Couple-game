@@ -121,6 +121,21 @@ export function SoloArt({ id, className }: { id: string; className?: string }) {
           </g>
         </svg>
       );
+    case "tank-clash":
+      return (
+        <svg viewBox="0 0 120 90" className={className} aria-hidden>
+          <g stroke={ink} strokeWidth="2">
+            <rect x="14" y="20" width="34" height="14" rx="2" fill="#2f6fb3" />
+            <rect x="76" y="62" width="34" height="14" rx="2" fill="#c8392b" />
+            <rect x="34" y="46" width="44" height="8" rx="3" fill="#3b3430" />
+            <rect x="34" y="68" width="44" height="8" rx="3" fill="#3b3430" />
+            <rect x="36" y="52" width="40" height="18" rx="4" fill="#ffc21a" />
+            <rect x="56" y="58" width="30" height="6" rx="2" fill="#f2b705" />
+            <circle cx="52" cy="61" r="8" fill="#ffc21a" />
+          </g>
+          <path d="M92 60 L104 48 M100 58 L112 54" stroke="#ffd257" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      );
     case "mosquito-wahala":
       return (
         <svg viewBox="0 0 120 90" className={className} aria-hidden>

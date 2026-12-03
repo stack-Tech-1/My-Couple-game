@@ -1,8 +1,9 @@
 import type { Motif } from "@/design/adire";
 
 /**
- * Amah Solo: single-player games. Free for everyone, always: `free: true` is on every entry so
- * the Plus checks can never lock one by mistake (see isPlusGame in lib/plus/plans).
+ * Amah Solo: single-player games. `free: true` is on every entry so the room-game Plus checks
+ * never lock one by mistake (see isPlusGame in lib/plus/plans). The Solo games and levels that
+ * need Plus are listed in SOLO_TRIAL there (Tank Clash is Plus only).
  */
 export type SoloKind = "arcade" | "puzzle" | "daily" | "bot";
 
@@ -68,6 +69,17 @@ export const SOLO_GAMES: SoloGame[] = [
     unit: "points",
     look: { bg: "#1f4d3a", ink: "#2c6650", motif: "olokoto", accent: "#f2b705" },
     cap: () => 10000,
+  },
+  {
+    id: "tank-clash",
+    name: "Tank Clash",
+    tagline: "Bounce shells off the containers. Last tank rolling wins.",
+    kind: "arcade",
+    free: true,
+    unit: "points",
+    look: { bg: "#12344a", ink: "#1c4560", motif: "isan", accent: "#ffc21a" },
+    // Hits, knockouts and a win bonus, doubled on Boss; repair pickups allow a few more hits.
+    cap: (s) => 2000 + s * 150,
   },
   {
     id: "oro",

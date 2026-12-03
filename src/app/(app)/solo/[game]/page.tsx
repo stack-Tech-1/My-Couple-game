@@ -23,6 +23,8 @@ import { STALLS, levelOfMode, levelOpen, stallOf } from "@/lib/solo/games/zobo";
 import { MosquitoHome } from "@/components/solo/mosquito/MosquitoHome";
 import { mosquitoCareer } from "@/lib/solo/mosquito-server";
 import { ROOMS, nightOfMode, nightOpen, nightSpec } from "@/lib/solo/games/mosquito";
+import { TankHome } from "@/components/solo/tank/TankHome";
+import { LEVELS as TANK_LEVELS, isLevel as isTankLevel } from "@/lib/solo/games/tank";
 import { BashHome } from "@/components/solo/bash/BashHome";
 import { bashCareer } from "@/lib/solo/bash-server";
 import { SITES, isBossWall, siteOf, wallOfMode, wallOpen } from "@/lib/solo/games/bashwall";
@@ -73,6 +75,8 @@ export default async function SoloGamePage({ params, searchParams }: { params: P
     body = await mosquitoBody(ctx.user.id, modeParam, common, ctx.rooms);
   } else if (game.id === "bash-am" && !daily && !common.challenge) {
     body = await bashBody(ctx.user.id, modeParam, common, ctx.rooms);
+  } else if (game.id === "tank-clash" && !common.challenge) {
+    body = await tankBody(ctx.user.id, modeParam, common, ctx.rooms, ctx.homeRoomId);
   } else if (game.kind === "bot") {
     const locked = game.id === "bot-chess" && (await soloFreePlays(ctx.user.id, game.id)).limited;
     body = <BotScreen gameId={game.id} base={game.base!} myName={ctx.profile.display_name} soundOn={ctx.soundOn} toured={toured} locked={locked} />;
@@ -211,6 +215,20 @@ async function bashBody(userId: string, mode: string | undefined, common: { myNa
       <SoloBoards gameId="bash-am" rooms={rooms} me={userId} />
     </>
   );
+}
+
+/** Tank Clash: the yard gate with its three levels, or a level. Plus, with a free minute of Beginner a day. */
+async function tankBody(userId: string, mode: string | undefined, common: { myName: string; soundOn: boolean; toured: boolean; challenge: string | null }, rooms: Parameters<typeof SoloBoards>[0]["rooms"], homeRoomId: string | null | undefined) {
+  const level = mode && isTankLevel(mode) ? TANK_LEVELS.find((l) => l.id === mode)! : null;
+  if (level)
+    return (
+      <>
+        <ArcadeScreen gameId="tank-clash" {...common} play={{ mode: level.id, title: `Tank Clash · ${level.name}`, tagline: level.about }} />
+        <SoloBoards gameId="tank-clash" rooms={rooms} me={userId} mode={level.id} />
+      </>
+    );
+  const plays = await soloFreePlays(userId, "tank-clash");
+  return <TankHome locked={plays.limited} freeLeft={plays.left > 0} plusHref={homeRoomId ? `/room/${homeRoomId}/settings/plus` : "/solo/plus"} />;
 }
 
 /** Okada Rush: the routes and garage, or a route, or Free Ride. */

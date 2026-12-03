@@ -6,7 +6,7 @@ import { Icon } from "@/design/icons";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { GAMES } from "@/games/catalog";
 import { SOLO_GAMES } from "@/lib/solo/catalog";
-import { FREE_GAMES, FREE_LIMITS, FREE_PLAYS_PER_DAY, PLANS, TRIAL_DAYS, naira, type PlanId } from "@/lib/plus/plans";
+import { FREE_GAMES, FREE_LIMITS, FREE_PLAYS_PER_DAY, PLANS, PLUS_ONLY_SOLO, TRIAL_DAYS, naira, type PlanId } from "@/lib/plus/plans";
 import { MAX_FRIEND_ROOMS } from "@/lib/room/types";
 
 export const metadata: Metadata = {
@@ -92,7 +92,7 @@ export default function Pricing() {
               <Li>These games, {FREE_PLAYS_PER_DAY} plays of each a day: {freeGames.join(", ")}.</Li>
               <Li>One more game free for everyone each week (the free game of the week).</Li>
               <Li>
-                All {SOLO_GAMES.length} Solo games, {FREE_PLAYS_PER_DAY} plays of each a day (Zobo Sort: one new level a day). Smash&apos;s first wall, Okada Rush&apos;s first route, Mama Put&apos;s first two days, and chess against the Beginner bot.
+                {SOLO_GAMES.filter((g) => !PLUS_ONLY_SOLO.has(g.id)).length} Solo games, {FREE_PLAYS_PER_DAY} plays of each a day (Zobo Sort: one new level a day). Smash&apos;s first wall, Okada Rush&apos;s first route, Mama Put&apos;s first two days, chess against the Beginner bot, and one minute of Tank Clash a day.
               </Li>
               <Li>Your couple room and {FREE_LIMITS.friendRooms} friend room, with chat. Voice notes and stickers: you can receive them.</Li>
               <Li>
@@ -106,7 +106,7 @@ export default function Pricing() {
             <ul className="mt-4 flex flex-col gap-2.5 text-[0.95rem]">
               <Li plus>Everything in Free, and all {plusGames} other games: Chess, Naija Landlord, trivia, word games, team games and more.</Li>
               <Li plus>No daily limits on any game.</Li>
-              <Li plus>Every level of every Solo game: all of Smash, Mama Put, Okada Rush and Zobo Sort, and every chess bot.</Li>
+              <Li plus>Every level of every Solo game: all of Smash, Mama Put, Okada Rush and Zobo Sort, every chess bot, and Tank Clash.</Li>
               <Li plus>Up to {MAX_FRIEND_ROOMS} friend rooms, and send voice notes and stickers.</Li>
               <Li plus>Unlimited photos in Memory Lane and unlimited sealed love notes.</Li>
             </ul>

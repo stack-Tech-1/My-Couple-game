@@ -19,6 +19,7 @@ import { PosterStudio } from "@/components/poster/PosterStudio";
 import { BackButton } from "@/design/BackButton";
 import { ResultPop } from "@/design/ResultPop";
 import { useRouter } from "next/navigation";
+import { PLUS_ONLY_SOLO } from "@/lib/plus/plans";
 
 /** What every Solo game gets from the frame. */
 export type SoloApi<S> = {
@@ -42,6 +43,8 @@ export type SoloApi<S> = {
   soundOn: boolean;
   /** Challenges: the score to beat. */
   target: number | null;
+  /** A free play without Plus (counted against today's free plays). */
+  free: boolean;
 };
 
 type Saved<S> = { runId: string; seed: string; target: number | null; elapsed: number; state: S; at: number };
@@ -233,6 +236,7 @@ export function SoloShell<S>({
     pause: () => setUserPaused(true),
     resume: () => setUserPaused(false),
     target: run?.target ?? null,
+    free: run?.left != null,
     sound: (n) => soundOn && playSound(n),
     soundOn,
     save: (state) => {
@@ -403,8 +407,8 @@ export function SoloShell<S>({
 
       {phase === "plus" ? (
         <div className="glass mt-6 rounded-[24px] p-6 text-center">
-          <p className="display text-[1.6rem] leading-tight">The rest of {game.name} comes with Amah Plus</p>
-          <p className="mt-1 text-muted">{gameId === "mama-put" ? "Days 1 and 2 in Yaba are free. Join Plus for every day across Lagos and the quick rushes." : gameId === "bot-chess" ? "Beginner is free to play twice a day. Join Plus to face Steady and Boss." : gameId === "okada-rush" ? "Yaba streets is free to ride twice a day. Join Plus for every route and Free Ride." : "Wall 1 is free to play twice a day. Join Plus to play every wall and build your street."} Try it free for 7 days.</p>
+          <p className="display text-[1.6rem] leading-tight">{PLUS_ONLY_SOLO.has(gameId) ? `${game.name} comes with Amah Plus` : `The rest of ${game.name} comes with Amah Plus`}</p>
+          <p className="mt-1 text-muted">{gameId === "mama-put" ? "Days 1 and 2 in Yaba are free. Join Plus for every day across Lagos and the quick rushes." : gameId === "bot-chess" ? "Beginner is free to play twice a day. Join Plus to face Steady and Boss." : gameId === "okada-rush" ? "Yaba streets is free to ride twice a day. Join Plus for every route and Free Ride." : gameId === "tank-clash" ? "Beginner is free for one minute a day. Join Plus for full rounds at every level, as often as you like." : "Wall 1 is free to play twice a day. Join Plus to play every wall and build your street."} Try it free for 7 days.</p>
           <div className="mt-5 flex flex-col items-center gap-2">
             {limits.plusHref ? (
               <Link prefetch={false} href={limits.plusHref} className="inline-flex h-12 items-center rounded-full bg-fg px-6 font-semibold text-bg">

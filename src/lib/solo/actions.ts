@@ -105,7 +105,7 @@ export async function startRun(raw: unknown): Promise<StartResult> {
     if (plays.limited) {
       const retry = !!plays.modes?.includes(p.data.mode);
       if (plays.left <= 0 && !retry) {
-        const what = p.data.gameId === "zobo-sort" ? "free level" : `${FREE_PLAYS_PER_DAY} free games`;
+        const what = p.data.gameId === "zobo-sort" ? "free level" : p.data.gameId === "tank-clash" ? "free minute of Tank Clash" : `${FREE_PLAYS_PER_DAY} free games`;
         return { ok: false, error: `That's today's ${what}. It opens again ${untilText(plays.resetsAt)}.`, resetsAt: plays.resetsAt };
       }
       left = retry ? plays.left : plays.left - 1;

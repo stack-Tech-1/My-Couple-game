@@ -24,6 +24,7 @@ import { BlendDoneTop, blendPoster } from "./blend/BlendDoneTop";
 import { ReflexDoneTop, reflexPoster } from "./reflex/ReflexDoneTop";
 import { AjoDoneTop, ajoPoster } from "./ajo/AjoDoneTop";
 import { FixDoneTop } from "./fixam/FixDoneTop";
+import { TankDoneTop, tankPoster } from "./tank/TankDoneTop";
 import { rankFor as mosquitoRank, starsOfTakings as mosquitoStars } from "@/lib/solo/games/mosquito";
 
 // Each game is its own download, fetched only when you open it.
@@ -39,6 +40,7 @@ const ZoboSort = dynamic(() => import("./games/ZoboSort").then((m) => m.ZoboSort
 const CatchAm = dynamic(() => import("./games/CatchAm").then((m) => m.CatchAm), { ssr: false, loading });
 const MosquitoWahala = dynamic(() => import("./games/MosquitoWahala").then((m) => m.MosquitoWahala), { ssr: false, loading });
 const MamaPut = dynamic(() => import("./games/MamaPut").then((m) => m.MamaPut), { ssr: false, loading });
+const TankClash = dynamic(() => import("./games/TankClash").then((m) => m.TankClash), { ssr: false, loading });
 const FixAm = dynamic(() => import("./games/FixAm").then((m) => m.FixAm), { ssr: false, loading });
 /** Bots bring the full game boards, so they load only when a bot game is opened. */
 export const BotScreen = dynamic(() => import("./BotScreen").then((m) => m.BotScreen), { ssr: false, loading });
@@ -76,7 +78,7 @@ export function ArcadeScreen({
       toured={c.toured}
       {...(daily ? { mode: daily.mode, seed: daily.seed, backHref: "/room" } : {})}
       {...(play ? { mode: play.mode, backHref: `/solo/${gameId}`, extras: { owned: play.owned ?? [], tutorial: play.tutorial, skin: play.skin, savings: play.savings } } : {})}
-      {...(gameId === "zobo-sort" ? { outNote: "That's today's free level of Zobo Sort" } : {})}
+      {...(gameId === "zobo-sort" ? { outNote: "That's today's free level of Zobo Sort" } : gameId === "tank-clash" ? { outNote: "That's today's free minute of Tank Clash" } : {})}
       {...(zobo
         ? {
             posterHeadline: (score: number) => `${rankFor(zoboTotal(score)).name}, level ${zobo.level}`,
@@ -101,7 +103,8 @@ export function ArcadeScreen({
       {...(gameId === "reflex" ? { doneTop: (r: { score: number; newBest: boolean }) => <ReflexDoneTop score={r.score} newBest={r.newBest} />, posterHeadline: reflexPoster } : {})}
       {...(gameId === "blend-am" ? { doneTop: (r: { newBest: boolean }) => <BlendDoneTop newBest={r.newBest} />, posterHeadline: (score: number) => blendPoster() ?? `${score.toLocaleString("en-NG")} points` } : {})}
       {...(gameId === "catch-am" ? { doneTop: (r: { newBest: boolean }) => <CatchDoneTop newBest={r.newBest} />, posterHeadline: (score: number) => catchPoster() ?? `${score.toLocaleString("en-NG")} points` } : {})}
-      {...(gameId === "pump-am" ? { doneTop: (r: { score: number }) => <PumpDoneTop score={r.score} />, posterHeadline: pumpPoster } : {})}
+      {...(gameId === "tank-clash" ? { doneTop: () => <TankDoneTop />, posterHeadline: (score: number) => tankPoster() ?? `${score.toLocaleString("en-NG")} points` } : {})}
+      {...(gameId === "pump-am" ?{ doneTop: (r: { score: number }) => <PumpDoneTop score={r.score} />, posterHeadline: pumpPoster } : {})}
       {...(careerDay ? { doneView: (r: { score: number; newBest: boolean; again: () => void; share: () => void }) => <MamaDayDone day={careerDay} score={r.score} newBest={r.newBest} again={r.again} share={r.share} /> } : {})}
       {...(route ? { doneView: (r: { score: number; newBest: boolean; again: () => void; share: () => void }) => <OkadaRouteDone route={route} score={r.score} newBest={r.newBest} again={r.again} share={r.share} /> } : {})}
       header={<Title name={daily ? `Today's game: ${game.name}` : (play?.title ?? game.name)} tagline={daily ? "The same level for everyone today. You get one go." : (play?.tagline ?? game.tagline)} />}
@@ -123,6 +126,8 @@ export function ArcadeScreen({
           <CatchAm api={api} />
         ) : gameId === "mosquito-wahala" ? (
           <MosquitoWahala api={api} />
+        ) : gameId === "tank-clash" ? (
+          <TankClash api={api} />
         ) : gameId === "mama-put" ? (
           <MamaPut api={api} />
         ) : (
