@@ -30,6 +30,8 @@ async function setPin(page: Page, pin: string) {
 /** The whole After Dark flow, with the owner's safety rules, in two real browsers. */
 test("after dark: consent, PIN, heat cap, discretion, skip, opt-out and quick exit", async ({ browser }) => {
   const { a, b, roomId } = await pairedRoom(["Ada", "Bo"]);
+  // After Dark is only kept for a room with an Amah admin in it (removed for everyone else).
+  await admin.from("app_admins").insert({ user_id: a.id });
   const ctxA = await browser.newContext();
   const ctxB = await browser.newContext({ viewport: { width: 400, height: 860 } });
   const pa = await ctxA.newPage();
@@ -117,5 +119,25 @@ test("after dark: consent, PIN, heat cap, discretion, skip, opt-out and quick ex
     await cleanup([a.id, b.id]);
     await ctxA.close();
     await ctxB.close();
+  }
+});
+
+/** Removed for everyone else: a couple with no admin can't see it, open it or start a game, even both opted in. */
+test("after dark is gone for ordinary couples: not listed and not reachable", async ({ browser }) => {
+  const { a, b, roomId } = await pairedRoom(["Ada", "Bo"]);
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const page = await ctx.newPage();
+  try {
+    await admin.from("room_members").update({ age_confirmed_at: new Date().toISOString(), spicy_opt_in: true }).eq("room_id", roomId);
+    await page.goto(await signInPath(a.email, `/room/${roomId}/games`));
+    await expect(page.getByText("Whot").first()).toBeVisible();
+    await expect(page.getByText(/after dark/i)).toHaveCount(0);
+    await page.goto(`/room/${roomId}/after-dark`);
+    await expect(page).toHaveURL(new RegExp(`/room/${roomId}$`));
+    await page.goto(`/room/${roomId}/games/truth-or-dare`);
+    await expect(page).toHaveURL(new RegExp(`/room/${roomId}$`));
+  } finally {
+    await cleanup([a.id, b.id]);
+    await ctx.close();
   }
 });

@@ -5,6 +5,7 @@ import { ThemeToggle } from "./ThemeToggle";
 import { BackButton } from "@/design/BackButton";
 import { PageBackdrop } from "./room/HomeBackdrop";
 import { PAGE_LOOKS } from "@/games/look";
+import { CompanyLine } from "./CompanyLine";
 
 export function LegalPage({ title, updated, summary, children }: { title: string; updated: string; summary?: ReactNode; children: ReactNode }) {
   return (
@@ -31,6 +32,7 @@ export function LegalPage({ title, updated, summary, children }: { title: string
       <div className="mt-10 space-y-5 leading-relaxed [&_h2]:display [&_h2]:mt-12 [&_h2]:text-[1.7rem] [&_h3]:mt-6 [&_h3]:font-semibold [&_li]:mt-2 [&_li]:text-muted [&_ol]:list-decimal [&_ol]:space-y-1 [&_ol]:pl-6 [&_p]:text-muted [&_strong]:text-fg [&_table]:w-full [&_table]:text-[0.9rem] [&_td]:border-t [&_td]:border-line [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top [&_td]:text-muted [&_th]:pb-2 [&_th]:pr-3 [&_th]:text-left [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-6">
         {children}
       </div>
+      <CompanyLine className="mt-16 border-t border-line pt-6" />
     </div>
   );
 }

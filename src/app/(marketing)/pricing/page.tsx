@@ -122,8 +122,8 @@ export default function Pricing() {
             <Li>Or pay once by bank transfer, USSD or card: no renewal, and we remind you before it ends.</Li>
             <Li>
               Payments are handled by Paystack. Refunds are covered in our{" "}
-              <Link prefetch={false} href="/terms#payments" className="underline underline-offset-2">
-                terms
+              <Link prefetch={false} href="/refunds" className="underline underline-offset-2">
+                refund policy
               </Link>
               .
             </Li>

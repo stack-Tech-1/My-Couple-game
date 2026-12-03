@@ -13,7 +13,7 @@ import { PlusPlans } from "./PlusPlans";
  */
 export function PlusGate({ bundle, game }: { bundle: RoomBundle; game?: GameMeta }) {
   const look = game ? lookFor(game.id, game.category) : null;
-  const paidCount = GAMES.length - FREE_GAMES.size;
+  const paidCount = GAMES.filter((g) => !FREE_GAMES.has(g.id) && g.category !== "spicy").length;
   const couple = bundle.room.kind === "couple";
   return (
     <section aria-labelledby="plus-gate-h" className="overflow-hidden rounded-[28px] bg-bg shadow-[0_20px_40px_-26px_rgba(28,20,22,.7)]">
@@ -35,7 +35,7 @@ export function PlusGate({ bundle, game }: { bundle: RoomBundle; game?: GameMeta
       </PlusPanel>
       <div className="px-5 pb-6 pt-4 sm:px-7">
         <p className="text-[0.9rem] leading-relaxed text-muted">
-          Plus opens {paidCount} more games{couple ? " for both of you" : ""}, including {couple ? "After Dark, " : ""}Spell Am and Naija Landlord, plus voice notes and stickers.
+          Plus opens {paidCount} more games{couple ? " for both of you" : ""}, including Spell Am and Naija Landlord, plus voice notes and stickers.
         </p>
         <div className="mt-4">
           <PlusPlans roomId={bundle.room.id} roomKind={bundle.room.kind} partnerName={bundle.partner?.profile.display_name ?? null} trialAvailable={!bundle.plus.trialUsed} />

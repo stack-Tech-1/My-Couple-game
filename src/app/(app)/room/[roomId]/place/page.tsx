@@ -31,7 +31,7 @@ export default async function PlacePage({ params }: { params: Promise<{ roomId: 
       </div>
       <p className="mt-2 text-muted">It fills up as you two do things together. Nothing here can be bought.</p>
       <div className="mt-5 overflow-hidden rounded-[26px] shadow-[0_24px_40px_-26px_rgba(28,20,22,.7)]">
-        <PlaceScene have={place.have} level={place.level} className="block h-auto w-full" />
+        <PlaceScene have={place.have} level={place.level} roomId={roomId} className="block w-full" />
       </div>
       {place.next ? (
         <div className="glass mt-4 rounded-[18px] px-4 py-3">

@@ -5,6 +5,7 @@ import type { GameProps } from "@/games/_engine/types";
 import { newTank, type TankEvent, type TankState } from "@/lib/solo/games/tank";
 import { SIDE_NAMES, TEAM_BOT_LEVEL, TANK_WINS, applyFrame, blendFrames, sideOfSlot, tankRoster, type ClientMsg, type Frame, type ServerMsg, type TankMode } from "@/lib/tank/net";
 import { CountOverlay, TankArena, type ArenaDriver, type Controls } from "@/components/tank/TankArena";
+import { TankSideways } from "@/components/tank/TankSideways";
 import type { TankRound, TankYardMove, TankYardView } from "./logic";
 
 /** How far behind the server the yard is drawn, so tanks glide between frames. */
@@ -272,11 +273,14 @@ export function TankYardBoard({ view, me, names, sendMove, sessionId, soundOn }:
           ))}
         </ul>
       )}
-      {view.done ? (
-        <p className="glass rounded-[18px] px-4 py-3 text-center font-semibold">{lastLine}</p>
-      ) : (
-        <TankArena key={playRound} driver={driver} meId={meId} soundOn={soundOn ?? false} overlay={overlay} label={label} />
-      )}
+      {/* Sideways stays on between rounds; the arena itself is new each round. */}
+      <TankSideways active={!view.done}>
+        {view.done ? (
+          <p className="glass rounded-[18px] px-4 py-3 text-center font-semibold">{lastLine}</p>
+        ) : (
+          <TankArena key={playRound} driver={driver} meId={meId} soundOn={soundOn ?? false} overlay={overlay} label={label} />
+        )}
+      </TankSideways>
       {view.rounds.length ? (
         <ol className="mt-4 flex flex-wrap justify-center gap-1.5 text-[0.8rem] font-bold" aria-label="Rounds so far">
           {view.rounds.map((r) => {

@@ -1,6 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
+import { markSeen } from "@/lib/push/seen";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Avatar } from "@/design/Avatar";
@@ -132,6 +133,15 @@ function ChatInner() {
   useEffect(() => {
     void refresh();
   }, [refresh]);
+
+  // While the chat is open its message notifications are read: clear them (and the icon's count).
+  useEffect(() => {
+    if (!open) return;
+    const clear = () => document.visibilityState === "visible" && markSeen({ group: `chat-${roomId}` });
+    clear();
+    document.addEventListener("visibilitychange", clear);
+    return () => document.removeEventListener("visibilitychange", clear);
+  }, [open, roomId]);
 
   // Opened from a message notification (?chat=1): show the chat, then tidy the address bar.
   useEffect(() => {

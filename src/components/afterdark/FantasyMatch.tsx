@@ -9,7 +9,7 @@ import { cn } from "@/lib/cn";
 import { useRoom } from "@/lib/realtime/RoomProvider";
 import { setFantasyPick } from "@/lib/afterdark/actions";
 import type { FantasyState } from "@/lib/afterdark/server";
-import { FANTASY, FANTASY_GROUPS } from "@/content/after-dark";
+import { FANTASY_GROUPS } from "@/content/after-dark-meta";
 
 type Pick = "yes" | "maybe" | "no";
 const PICKS: { key: Pick; label: string }[] = [
@@ -24,6 +24,7 @@ const PICKS: { key: Pick; label: string }[] = [
  */
 export function FantasyMatch({ initial }: { initial: FantasyState }) {
   const { bundle } = useRoom();
+  const FANTASY = initial.items;
   const [picks, setPicks] = useState(initial.picks);
   const [matches, setMatches] = useState(initial.matches);
   const [tab, setTab] = useState<"choose" | "matches">("choose");

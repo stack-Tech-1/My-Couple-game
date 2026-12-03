@@ -205,7 +205,16 @@ export function SettingsView({ announcementEmails, feedback, push }: { announcem
         <HouseRules />
       </Section>
 
-      {friendsRoom ? null : (
+      {/* After Dark was removed for everyone but the owners' own room. Anyone who used it can still delete what they saved. */}
+      {!friendsRoom && !bundle.afterDark && me.member.spicy_opt_in ? (
+        <Section title="After dark" id="after-dark">
+          <p className="leading-relaxed text-muted">After Dark has been removed from Amah. You can delete anything you saved there.</p>
+          <div className="mt-5">
+            <DeleteAfterDark />
+          </div>
+        </Section>
+      ) : null}
+      {friendsRoom || !bundle.afterDark ? null : (
       <Section title="After dark" id="after-dark">
         <p className="leading-relaxed text-muted">
           An 18+ section with five flirty games. It stays locked until <b className="text-fg">both</b> of you have confirmed you&apos;re over 18 and opted in, each on your own phone. The heat never goes above the lower of your two limits, any card can be skipped without a reason, and it has its own PIN and a one-tap exit.

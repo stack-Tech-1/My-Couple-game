@@ -2,7 +2,7 @@
 export const APP_NAME = "Amah";
 export const APP_TAGLINE = "Games for the people closest to you.";
 export const APP_DESCRIPTION =
-  "Amah is a private game room for couples, and for your best friends too. Whot, Ludo, trivia, love notes and a strictly opt-in after-dark corner for two, played live from your own phones.";
+  "Amah is a private game room for couples, and for your best friends too. Whot, Ludo, trivia and love notes, played live from your own phones.";
 
 export const INVITE_CODE_LENGTH = 6;
 export const MAX_DISPLAY_NAME = 32;

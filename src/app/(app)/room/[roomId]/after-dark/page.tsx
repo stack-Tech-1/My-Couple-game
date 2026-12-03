@@ -14,7 +14,7 @@ export default async function AfterDarkPage({ params }: { params: Promise<{ room
   const bundle = await getRoom(roomId);
   if (!bundle) redirect("/room");
   // After Dark only exists in couple rooms.
-  if (bundle.room.kind !== "couple") redirect(`/room/${roomId}`);
+  if (bundle.room.kind !== "couple" || !bundle.afterDark) redirect(`/room/${roomId}`);
   const state = await getAfterDark(bundle);
   // Consent controls must always be reachable (and opt-out instant), so the PIN only guards the open section.
   return (

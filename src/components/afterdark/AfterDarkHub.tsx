@@ -15,7 +15,7 @@ import type { AfterDarkState } from "@/lib/afterdark/server";
 import { gamesIn } from "@/games/catalog";
 import { GameArt } from "@/games/GameArt";
 import { DeleteAfterDark } from "./DeleteAfterDark";
-import { HEAT_LABEL, type Heat } from "@/content/after-dark";
+import { HEAT_LABEL, type Heat } from "@/content/after-dark-meta";
 
 const DECKS = [
   ["truth", "Truth"],

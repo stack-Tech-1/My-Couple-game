@@ -7,7 +7,7 @@ import { Button } from "@/design/Button";
 import { Dice } from "@/design/Dice";
 import { Status } from "@/games/_ui";
 import { cn } from "@/lib/cn";
-import { HEAT_LABEL, type Heat } from "@/content/after-dark";
+import { HEAT_LABEL, type Heat } from "@/content/after-dark-meta";
 import type { DiceMove, DiceView, NeverMove, NeverView, SeatMove, SeatView, TodMove, TodView } from "./logic";
 
 /** Warm / Hot / Fire, never above the server-set cap. Either player can turn it down. */

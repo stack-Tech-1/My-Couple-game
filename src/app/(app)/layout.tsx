@@ -4,6 +4,8 @@ import { publicEnv } from "@/lib/env";
 import { NotConfigured } from "@/components/NotConfigured";
 import { Providers } from "@/components/Providers";
 import { ThemeSync } from "@/components/ThemeSync";
+import { NotificationSweep } from "@/components/NotificationSweep";
+import { Suspense } from "react";
 import { getMyProfile } from "@/lib/room/server";
 import { NewsProvider } from "@/design/Selvedge";
 import { tickerNews } from "@/lib/engage/ticker.server";
@@ -18,6 +20,9 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <Providers>
       <ThemeSync account={profile?.theme ?? null} />
+      <Suspense fallback={null}>
+        <NotificationSweep />
+      </Suspense>
       {/* The strip under each page's title carries the admin's news inside the app. */}
       <NewsProvider news={news}>
         <div className="relative z-[1] min-h-dvh">{age === "failed" ? <AgeBlocked /> : children}</div>

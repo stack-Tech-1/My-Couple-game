@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Icon } from "@/design/icons";
+import { Icon, type IconName } from "@/design/icons";
 import { useToasts } from "@/design/toast";
 import { cn } from "@/lib/cn";
 import { badgesOf, levelOf, xpOf, type Stats } from "@/lib/progress/model";
@@ -42,61 +42,97 @@ export function UsPanel({ roomId, stats }: { roomId: string; stats: Stats }) {
   const shown = all ? badges : [...earned, ...next];
 
   return (
-    <section aria-labelledby="us-h" className="cloth p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h2 id="us-h" className="eyebrow text-muted">
-            Us
+    <section aria-labelledby="us-h" className="cut bg-plum p-5 text-[#fff8f0]">
+      <div className="flex items-center gap-4">
+        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full border-4 border-marigold bg-[#451f41]">
+          <span className="display text-[1.8rem] leading-none text-marigold">{lvl.level}</span>
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="us-h" className="text-[0.75rem] font-extrabold text-[#e8c6e2]">
+            Us <span aria-hidden>·</span> Level {lvl.level}
           </h2>
-          <p className="display mt-1 text-[1.9rem] leading-none">
-            Level {lvl.level} <span className="text-muted">·</span> {lvl.name}
-          </p>
+          <p className="display text-[1.6rem] leading-tight">{lvl.name}</p>
+          <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-[#451f41]" role="meter" aria-label={`Progress to level ${lvl.level + 1}`} aria-valuemin={lvl.floor} aria-valuemax={lvl.next} aria-valuenow={xp}>
+            <div className="h-full rounded-full bg-marigold transition-[width] duration-700" style={{ width: `${Math.max(3, lvl.progress * 100)}%` }} />
+          </div>
         </div>
-        <div className="flex items-center gap-2 rounded-full border border-line px-3 py-1.5" title={`Best streak: ${stats.best_streak} days`}>
-          <Icon name="flame" size={18} className={stats.streak ? "text-accent-ink" : "text-muted"} />
-          <span className="text-[0.92rem] font-semibold">
-            {stats.streak} {stats.streak === 1 ? "day" : "days"}
-          </span>
+        <div className="flex shrink-0 flex-col items-center" title={`Best streak: ${stats.best_streak} days`}>
+          <Icon name="flame" size={22} className={stats.streak ? "text-marigold" : "text-[#b994b2]"} />
+          <span className="text-[0.82rem] font-extrabold">{stats.streak} {stats.streak === 1 ? "day" : "days"}</span>
           <span className="sr-only">in a row together. Best streak {stats.best_streak} days.</span>
         </div>
       </div>
+      <p className="mt-2 text-[0.8rem] text-[#e8c6e2]">
+        {xp.toLocaleString()} / {lvl.next.toLocaleString()} XP to level {lvl.level + 1}. Play, answer the Daily Question and show up together to level up.
+      </p>
 
-      <div className="mt-4">
-        <div className="h-2.5 overflow-hidden rounded-full bg-[color-mix(in_srgb,var(--series)_18%,var(--bg-raised))]" role="meter" aria-label={`Progress to level ${lvl.level + 1}`} aria-valuemin={lvl.floor} aria-valuemax={lvl.next} aria-valuenow={xp}>
-          <div className="h-full rounded-full bg-[var(--series)] transition-[width] duration-700" style={{ width: `${Math.max(3, lvl.progress * 100)}%` }} />
-        </div>
-        <p className="mt-1.5 text-[0.8rem] text-muted">
-          {xp.toLocaleString()} / {lvl.next.toLocaleString()} XP to level {lvl.level + 1}. Play, answer the Daily Question and show up together to level up.
-        </p>
-      </div>
-
-      <ul className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-3" aria-label="Badges">
+      <ul className="mt-4 grid grid-cols-3 gap-2" aria-label="Badges">
         {shown.map((b) => (
-          <li key={b.id} className={cn("rounded-[14px] border p-3", b.earned ? "border-line-strong bg-bg" : "border-dashed border-line")}>
-            <div className="flex items-center gap-2">
-              <Icon name={b.earned ? "trophy" : "lock"} size={16} className={b.earned ? "text-[var(--brass-ink)]" : "text-muted"} />
-              <p className={cn("text-[0.88rem] font-semibold leading-tight", !b.earned && "text-muted")}>{b.name}</p>
-            </div>
-            <p className="mt-1 text-[0.75rem] leading-snug text-muted">{b.description}</p>
-            {!b.earned ? (
-              <div className="mt-2 flex items-center gap-2">
-                <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-sunk">
-                  <div className="h-full rounded-full bg-[var(--series)]" style={{ width: `${(b.value / b.target) * 100}%` }} />
+          <li key={b.id} className="flex flex-col items-center rounded-[14px] bg-[#451f41] px-1.5 pb-2.5 pt-1.5 text-center" title={b.description}>
+            <Medal icon={MEDAL_ICON[b.id] ?? "star"} on={b.earned} />
+            <p className={cn("mt-0.5 text-[0.76rem] font-bold leading-tight", !b.earned && "text-[#d9bcd4]")}>{b.name}</p>
+            {b.earned ? (
+              <p className="sr-only">{b.description}</p>
+            ) : (
+              <>
+                <p className="mt-0.5 text-[0.66rem] leading-snug text-[#cfaecb]">{b.description}</p>
+                <div className="mt-1.5 flex w-full items-center gap-1.5 px-1">
+                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-[#2e1430]">
+                    <div className="h-full rounded-full bg-marigold" style={{ width: `${(b.value / b.target) * 100}%` }} />
+                  </div>
+                  <span className="text-[0.62rem] tabular-nums text-[#e8c6e2]">
+                    {b.value}/{b.target}
+                  </span>
                 </div>
-                <span className="text-[0.7rem] tabular-nums text-muted">
-                  {b.value}/{b.target}
-                </span>
-              </div>
-            ) : null}
+              </>
+            )}
           </li>
         ))}
       </ul>
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onClick={() => setAll((v) => !v)} className="text-[0.85rem] font-semibold text-muted underline underline-offset-2 hover:text-fg">
+        <button type="button" onClick={() => setAll((v) => !v)} className="text-[0.85rem] font-semibold text-[#f1d9ec] underline underline-offset-2 hover:text-white">
           {all ? "Show less" : `All badges (${earned.length} of ${badges.length})`}
         </button>
         <SharePoster roomId={roomId} label="Share our level" />
       </div>
     </section>
+  );
+}
+
+/** Which picture each badge's medal carries. */
+const MEDAL_ICON: Record<string, IconName> = {
+  first_game: "dice",
+  games_25: "cards",
+  games_100: "trophy",
+  explorers: "search",
+  dream_team: "heart",
+  whot_champ: "cards",
+  streak_7: "flame",
+  streak_30: "flame",
+  streak_100: "flame",
+  daily_10: "chat",
+  daily_50: "chat",
+  words_10: "puzzle",
+  letters_5: "envelope",
+  memories_10: "camera",
+  bucket_5: "flag",
+  voice_10: "soundOn",
+  chatter_500: "chat",
+  nudges_50: "heart",
+};
+
+/** A medal on a ribbon: gold once earned, grey and locked until then. */
+function Medal({ icon, on }: { icon: IconName; on: boolean }) {
+  return (
+    <span className="relative block h-[58px] w-[48px]" aria-hidden>
+      <svg viewBox="0 0 48 58" className="absolute inset-0 h-full w-full">
+        <path d="M14 0 L24 20 L34 0" fill="none" stroke={on ? "#d23a50" : "#8c6a87"} strokeWidth="7" />
+        <circle cx="24" cy="36" r="19" fill={on ? "#f0a928" : "#7a5576"} stroke={on ? "#8a5a06" : "#5e3d5a"} strokeWidth="3" />
+        <circle cx="24" cy="36" r="13.5" fill="none" stroke={on ? "#fff3cf" : "#9c7897"} strokeWidth="1.8" strokeDasharray="3 3" />
+      </svg>
+      <span className={cn("absolute left-1/2 top-[36px] -translate-x-1/2 -translate-y-1/2", on ? "text-[#5b3a06]" : "text-[#d9bcd4]")}>
+        <Icon name={on ? icon : "lock"} size={16} />
+      </span>
+    </span>
   );
 }

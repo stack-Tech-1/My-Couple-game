@@ -6,6 +6,8 @@ import type { RoomBundle } from "./types";
  * The database enforces the same rule; this is the UI mirror.
  */
 export function afterDarkOpen(b: RoomBundle): boolean {
+  // Removed for everyone but the owners' own room (see RoomBundle.afterDark).
+  if (!b.afterDark) return false;
   const p = b.partner;
   if (b.room.kind !== "couple" || !p) return false;
   const both = [b.me.member, p.member];

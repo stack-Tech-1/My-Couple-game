@@ -29,7 +29,7 @@ export function Library({ heading = true }: { heading?: boolean }) {
           if (friendsRoom && c === "spicy") return null;
           // Discretion: After Dark is one panel on the shared home screen, never a list of its games.
           if (!games.length && c !== "spicy") return null;
-          if (c === "spicy") return <AfterDarkEntry key={c} roomId={bundle.room.id} open={spicyOpen} />;
+          if (c === "spicy") return bundle.afterDark ? <AfterDarkEntry key={c} roomId={bundle.room.id} open={spicyOpen} /> : null;
           return (
             <div key={c} id={`shelf-${c}`} className="scroll-mt-24">
               <CategoryBanner category={c} label={cat.label} count={games.length} blurb={friendsRoom && c === "competitive" ? "Loser buys the next round of suya." : cat.blurb} />
@@ -69,6 +69,7 @@ function CategoryBanner({ category, label, count, blurb }: { category: keyof typ
 export function AfterDarkPanel() {
   const { bundle } = useRoom();
   if (bundle.room.kind === "friends") return null;
+  if (!bundle.afterDark) return null;
   return <AfterDarkEntry roomId={bundle.room.id} open={afterDarkOpen(bundle)} />;
 }
 

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { BOXES, H, HP, PROPS, SLICKS, W, muzzle, trace, type PickKind, type Tank, type TankEvent, type TankState } from "@/lib/solo/games/tank";
 import { RATIO } from "@/components/solo/games/tank-art";
 import { GameAudio } from "@/lib/game-audio";
+import { useSideways } from "./TankSideways";
 
 /**
  * Tank Clash's yard on screen: the Apapa container yard from above, drawn on a canvas with the
@@ -29,6 +30,11 @@ function art(name: string) {
   return im.complete && im.naturalWidth ? im : null;
 }
 const ALL_ART = Object.keys(RATIO).filter((n) => n !== "hero");
+
+/** How the world sits on the canvas: a 2D transform [a, b, c, d, e, f] in canvas pixels. */
+type Mat = [number, number, number, number, number, number];
+/** Where a world point lands on the canvas. */
+const at = (m: Mat, x: number, y: number) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]] as const;
 
 type Fx = { k: "flash" | "boom" | "smoke" | "spark"; x: number; y: number; t: number; m: number; a?: number; r?: number; vx?: number; vy?: number; c?: string };
 
@@ -166,15 +172,23 @@ function drawTank(g: CanvasRenderingContext2D, k: Tank, me: boolean, now: number
   g.restore();
 }
 
-function names(g: CanvasRenderingContext2D, s: TankState, meId: number) {
-  g.font = "800 11px Manrope, system-ui, sans-serif";
+/** Names and spare shells, always upright on the screen, even when the yard is turned. */
+function names(g: CanvasRenderingContext2D, s: TankState, meId: number, m: Mat) {
+  const u = Math.hypot(m[0], m[1]);
+  const turned = Math.abs(m[0]) < 1e-6;
+  g.save();
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.font = `800 ${11 * u}px Manrope, system-ui, sans-serif`;
   g.textAlign = "center";
   g.lineJoin = "round";
+  const cw = g.canvas.width;
   for (const k of s.tanks) {
     if (!k.hp) continue;
-    const ny = k.y < 40 ? k.y + 34 : k.y - 25;
-    const nx = Math.max(22, Math.min(W - 22, k.x));
-    g.lineWidth = 3.5;
+    const [cx, cy] = at(m, k.x, k.y);
+    const top = turned ? cy < 40 * u : k.y < 40;
+    const nx = Math.max(22 * u, Math.min(cw - 22 * u, cx));
+    const ny = top ? cy + 34 * u : cy - 25 * u;
+    g.lineWidth = 3.5 * u;
     g.strokeStyle = "#1d1512";
     g.fillStyle = k.id === meId ? "#fff" : (INK[k.look] ?? "#fff");
     const label = k.id === meId ? "You" : k.name;
@@ -184,15 +198,55 @@ function names(g: CanvasRenderingContext2D, s: TankState, meId: number) {
       g.fillStyle = "#ffd257";
       for (let i = 0; i < k.tri; i++) {
         g.beginPath();
-        g.arc(k.x - 6 + i * 6, k.y + 25, 2.2, 0, Math.PI * 2);
+        g.arc(cx + (-6 + i * 6) * u, cy + 25 * u, 2.2 * u, 0, Math.PI * 2);
         g.fill();
       }
     }
   }
+  g.restore();
 }
 
-function render(g: CanvasRenderingContext2D, scale: number, floor: HTMLCanvasElement | null, decal: HTMLCanvasElement, s: TankState, fx: Fx[], aim: number | null, shake: number, now: number, meId: number) {
-  g.setTransform(scale, 0, 0, scale, 0, 0);
+/**
+ * Sideways, the yard is wider than it is tall but a phone is wider still. The strips either side
+ * show the yard carrying on past a fence (the floor mirrored, darker), so the picture fills the
+ * screen without stretching the art, and the thumbs rest over them, not over the fight.
+ */
+function beyond(g: CanvasRenderingContext2D, floor: HTMLCanvasElement | null) {
+  g.fillStyle = "#5d5850";
+  g.fillRect(-W, -H, W * 3, H * 3);
+  if (floor) {
+    for (const [ty, sy] of [[0, -1], [2 * H, -1]] as const) {
+      g.save();
+      g.translate(0, ty);
+      g.scale(1, sy);
+      g.drawImage(floor, 0, 0, W, H);
+      g.restore();
+    }
+  }
+  g.fillStyle = "rgba(16,12,10,.5)";
+  g.fillRect(-W, -H, W * 3, H);
+  g.fillRect(-W, H, W * 3, H);
+  // The fence: posts and wire along both short ends of the yard.
+  g.strokeStyle = "rgba(235,228,210,.75)";
+  g.lineWidth = 2;
+  g.setLineDash([2, 4]);
+  for (const y of [-3, H + 3]) {
+    g.beginPath();
+    g.moveTo(0, y);
+    g.lineTo(W, y);
+    g.stroke();
+  }
+  g.setLineDash([]);
+  g.fillStyle = "#3d3832";
+  for (let x = 0; x <= W; x += 30) {
+    g.fillRect(x - 2, -6, 4, 6);
+    g.fillRect(x - 2, H, 4, 6);
+  }
+}
+
+function render(g: CanvasRenderingContext2D, m: Mat, turned: boolean, floor: HTMLCanvasElement | null, decal: HTMLCanvasElement, s: TankState, fx: Fx[], aim: number | null, shake: number, now: number, meId: number) {
+  g.setTransform(...m);
+  if (turned) beyond(g, floor);
   g.save();
   if (shake > 0) g.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
   if (floor) g.drawImage(floor, 0, 0, W, H);
@@ -308,8 +362,8 @@ function render(g: CanvasRenderingContext2D, scale: number, floor: HTMLCanvasEle
       g.globalAlpha = 1;
     }
   }
-  names(g, s, meId);
   g.restore();
+  names(g, s, meId, m);
 }
 
 /** Your thumbs and keys this frame. `shot`: the fire pad was let go (aim null: at the nearest tank). */
@@ -334,6 +388,7 @@ export function TankArena({
   overlay,
   onFrame,
   label,
+  pauseCtl,
 }: {
   driver: ArenaDriver;
   /** Which tank is yours. */
@@ -345,7 +400,14 @@ export function TankArena({
   onFrame?: (s: TankState, events: TankEvent[]) => void;
   /** Who else is in the yard, for screen readers. */
   label?: string;
+  /** Solo only: pause and carry on from inside the game, as full screen hides the page's own. */
+  pauseCtl?: { pause: () => void; resume: () => void };
 }) {
+  const sw = useSideways();
+  const side = !!sw?.side;
+  const sideRef = useRef(side);
+  sideRef.current = side;
+  const [pausedNow, setPausedNow] = useState(false);
   const drv = useRef(driver);
   drv.current = driver;
   const frameCb = useRef(onFrame);
@@ -379,13 +441,46 @@ export function TankArena({
 
   // The loop: rules, effects and drawing, every frame.
   useEffect(() => {
-    const cv = canvas.current!;
-    const g = cv.getContext("2d")!;
-    const scale = Math.min(3, window.devicePixelRatio || 1) * 1;
-    cv.width = W * scale;
-    cv.height = H * scale;
+    // Upright and sideways each have their own canvas: draw on whichever is on screen.
+    let cv = canvas.current!;
+    let g = cv.getContext("2d")!;
+    const dpr = Math.min(3, window.devicePixelRatio || 1);
+    // Upright the canvas is the yard's own shape; sideways it fills the screen, turned.
+    let m: Mat = [dpr, 0, 0, dpr, 0, 0];
+    let turned = false;
+    let sizeKey = "";
+    let floorScale = 0;
+    const fit = () => {
+      if (canvas.current && canvas.current !== cv) {
+        cv = canvas.current;
+        g = cv.getContext("2d")!;
+        sizeKey = "";
+      }
+      const sideNow = sideRef.current;
+      const cw = cv.clientWidth;
+      const ch = cv.clientHeight;
+      const key = `${sideNow}:${cw}x${ch}`;
+      if (key === sizeKey || !cw || !ch) return;
+      sizeKey = key;
+      turned = sideNow;
+      if (!sideNow) {
+        cv.width = W * dpr;
+        cv.height = H * dpr;
+        m = [dpr, 0, 0, dpr, 0, 0];
+      } else {
+        const r = Math.min(2, dpr);
+        cv.width = Math.round(cw * r);
+        cv.height = Math.round(ch * r);
+        const u = Math.min(cv.height / W, cv.width / H);
+        const ox = (cv.width - H * u) / 2;
+        const oy = (cv.height - W * u) / 2;
+        // World x runs up the screen, world y runs left to right.
+        m = [0, -u, u, 0, ox, W * u + oy];
+      }
+    };
     let floor: HTMLCanvasElement | null = null;
     let loaded = 0;
+    let pausedSeen = false;
     const decal = document.createElement("canvas");
     decal.width = W * 2;
     decal.height = H * 2;
@@ -474,10 +569,18 @@ export function TankArena({
       const d = drv.current;
       const now = ts / 1000;
       // The yard picture, redrawn as the art arrives.
+      fit();
+      const unit = Math.hypot(m[0], m[1]);
       const have = ALL_ART.filter((n) => art(n)).length;
-      if (!floor || have !== loaded) {
+      if (!floor || have !== loaded || Math.abs(unit - floorScale) > 0.01) {
         loaded = have;
-        floor = yard(scale);
+        floorScale = unit;
+        floor = yard(unit);
+      }
+      const p = !!d.paused?.();
+      if (p !== pausedSeen) {
+        pausedSeen = p;
+        setPausedNow(p);
       }
       if (d.running()) {
         const i = input.current;
@@ -488,6 +591,8 @@ export function TankArena({
         if (k.has("ArrowRight") || k.has("d")) x = 1;
         if (k.has("ArrowUp") || k.has("w")) y = -1;
         if (k.has("ArrowDown") || k.has("s")) y = 1;
+        // Sideways, the screen's right is the yard's down and the screen's up is the yard's right.
+        if (turned) [x, y] = [-y, x];
         const shot = i.shot;
         i.shot = null;
         const before = d.state().tanks.map((t) => ({ x: t.x, y: t.y }));
@@ -533,7 +638,7 @@ export function TankArena({
         fx = fx.filter((f) => f.t > 0);
         shake = Math.max(0, shake - dt * 22);
       }
-      render(g, scale, floor, decal, d.state(), fx, input.current.aim, shake, now, meRef.current);
+      render(g, m, turned, floor, decal, d.state(), fx, input.current.aim, shake, now, meRef.current);
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
@@ -631,7 +736,7 @@ export function TankArena({
     (x, y) => {
       // A short drag is still a tap; a longer one aims by hand.
       if (Math.hypot(x, y) > 0.35) {
-        input.current.aim = Math.atan2(y, x);
+        input.current.aim = sideRef.current ? Math.atan2(x, -y) : Math.atan2(y, x);
         setAiming(true);
       }
     },
@@ -645,9 +750,103 @@ export function TankArena({
 
   const clock = `${Math.floor(hud.time / 60)}:${String(hud.time % 60).padStart(2, "0")}`;
   const myLook = hud.tanks[meId]?.look ?? "yellow";
+  const yardLabel = `The container yard from above. You are the ${myLook} tank. ${label ? `${label} ` : ""}${hud.tanks.filter((t) => t.hp).length} tanks still rolling.`;
+  const stickLabel = "Drive: drag in the direction you want to go. Arrow keys work too.";
+  const fireLabel = "Fire: tap to fire at the nearest tank, or drag to aim and let go to fire. Space works too.";
+
+  if (side) {
+    return (
+      // Sideways: the yard fills the screen and the controls float over it, see-through.
+      <div ref={wrap} className="fixed inset-0 z-[90] select-none overflow-hidden bg-[#2b2824]" style={{ touchAction: "none" }}>
+        <div data-tour="tank-yard" className="absolute inset-0">
+          <canvas ref={canvas} className="block h-full w-full" role="img" aria-label={yardLabel} />
+          {overlay}
+          {aiming ? <p className="pointer-events-none absolute inset-x-0 top-14 text-center text-[0.85rem] font-bold text-white [text-shadow:0_1px_3px_#000]">Let go to fire</p> : null}
+        </div>
+        <p className="sr-only" aria-live="polite">
+          {said}
+        </p>
+        {/* Thumbs: the whole lower left drives, the lower right fires. */}
+        <div data-tour="tank-stick" {...stick} className="absolute bottom-0 left-0 h-[72%] w-[40%]" role="application" aria-label={stickLabel}>
+          <div aria-hidden className="pointer-events-none absolute bottom-[12%] left-[16%] grid h-28 w-28 place-items-center rounded-full border-2 border-white/40 bg-white/10">
+            <div className="h-11 w-11 rounded-full border-2 border-white/45 bg-white/15" />
+          </div>
+          <div ref={stickKnob} hidden className="pointer-events-none absolute -m-[28px] h-14 w-14 rounded-full bg-[#f3efe3]/70 shadow-[inset_0_-6px_0_rgba(207,200,180,.7)]" />
+        </div>
+        <div data-tour="tank-fire" {...trigger} className="absolute bottom-0 right-0 h-[66%] w-[32%]" role="application" aria-label={fireLabel}>
+          <div aria-hidden className="pointer-events-none absolute bottom-[12%] right-[18%] grid h-[104px] w-[104px] place-items-center rounded-full border-2 border-[#ff8a75]/70 bg-[#d2432a]/35">
+            <svg viewBox="0 0 40 40" className="h-10 w-10">
+              <circle cx="20" cy="20" r="11" fill="none" stroke="#fff" strokeWidth="2.5" />
+              <path d="M20 3v8M20 29v8M3 20h8M29 20h8" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" />
+            </svg>
+          </div>
+          <div ref={fireKnob} hidden className="pointer-events-none absolute -m-[28px] h-14 w-14 rounded-full bg-[#d2432a]/75 shadow-[inset_0_-6px_0_rgba(147,40,26,.7)]" />
+        </div>
+        {/* Armour, the clock and the way out, in a slim see-through strip along the top. */}
+        <div className="pointer-events-none absolute inset-x-0 top-2 flex justify-center px-2">
+          <div className="pointer-events-auto flex max-w-full items-center gap-2 overflow-x-auto rounded-full bg-[rgba(12,38,54,.55)] px-2 py-1 backdrop-blur-[2px] [scrollbar-width:none]">
+            {hud.tanks.map((t, i) => (
+              <span key={i} className={`flex shrink-0 items-center gap-1.5 text-[0.72rem] font-extrabold text-[#f3efe3] ${t.hp ? "" : "opacity-40"}`}>
+                <span className="max-w-[4.5rem] truncate">{i === meId ? "You" : t.name}</span>
+                <span className="flex gap-[2px]" aria-label={`${t.hp} armour left`}>
+                  {Array.from({ length: HP }, (_, n) => (
+                    <i key={n} className="h-[6px] w-[9px] rounded-[2px]" style={{ background: n < t.hp ? INK[t.look] : "rgba(52,92,116,.8)" }} />
+                  ))}
+                </span>
+              </span>
+            ))}
+            <span className="shrink-0 px-1 font-extrabold tabular-nums text-[#ffc21a]" aria-label={`${hud.time} seconds left`}>
+              {clock}
+            </span>
+            {pauseCtl ? (
+              <button type="button" onClick={pauseCtl.pause} className="shrink-0 rounded-full bg-white/20 px-2.5 py-0.5 text-[0.72rem] font-extrabold text-white">
+                Pause
+              </button>
+            ) : null}
+            <button type="button" onClick={sw?.leave} className="shrink-0 rounded-full bg-white/20 px-2.5 py-0.5 text-[0.72rem] font-extrabold text-white">
+              Upright
+            </button>
+          </div>
+        </div>
+        {pauseCtl && pausedNow ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[rgba(12,20,26,.72)] text-white">
+            <p className="display text-[1.7rem]">Paused</p>
+            <button type="button" onClick={pauseCtl.resume} className="rounded-full bg-[#ffc21a] px-6 py-2.5 font-extrabold text-[#1d1512]">
+              Carry on
+            </button>
+            <button type="button" onClick={sw?.leave} className="text-[0.85rem] font-semibold underline underline-offset-4">
+              Play upright
+            </button>
+          </div>
+        ) : null}
+        {sw?.turn ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-[#0c2636] px-8 text-center text-white" role="alert">
+            <svg width="96" height="96" viewBox="0 0 120 120" aria-hidden>
+              <rect x="38" y="20" width="44" height="80" rx="8" fill="none" stroke="#ffc21a" strokeWidth="5" />
+              <path d="M96 70 a36 36 0 0 1 -30 34" fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+              <path d="M60 98 l8 8 l-2 -11z" fill="#fff" />
+            </svg>
+            <p className="display text-[1.6rem] leading-tight">Turn your phone sideways</p>
+            <button type="button" onClick={sw.leave} className="text-[0.9rem] font-semibold underline underline-offset-4">
+              Play upright instead
+            </button>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
+
   return (
     // Sized so the armour row, the yard and both pads fit on one phone screen together.
-    <div ref={wrap} className="mx-auto select-none" style={{ width: "min(100%, 440px, calc((100svh - 330px) * 0.6667))" }}>
+    <div ref={wrap} className="mx-auto select-none" style={{ width: "min(100%, 440px, max(280px, calc((100svh - 330px) * 0.6667)))" }}>
+      {sw ? (
+        <button type="button" onClick={sw.enter} className="mb-2 flex w-full items-center justify-center gap-2 rounded-[10px] bg-[#ffc21a] py-2 text-[0.9rem] font-extrabold text-[#1d1512]">
+          <svg viewBox="0 0 24 24" className="h-5 w-5" aria-hidden>
+            <rect x="3" y="7" width="18" height="10" rx="2" fill="none" stroke="currentColor" strokeWidth="2" />
+          </svg>
+          Play sideways, full screen
+        </button>
+      ) : null}
       <div className="mb-2 flex items-stretch gap-1.5">
         {hud.tanks.map((t, i) => (
           <div key={i} className={`min-w-0 flex-1 rounded-[10px] bg-[#0c2636] px-1 pb-1 pt-1 text-center text-[0.72rem] font-extrabold leading-tight text-[#f3efe3] ${t.hp ? "" : "opacity-40"}`} style={{ borderBottom: `4px solid ${INK[t.look]}` }}>
@@ -664,7 +863,7 @@ export function TankArena({
         </div>
       </div>
       <div data-tour="tank-yard" className="relative overflow-hidden rounded-[16px] border-4 border-[#1d1512] bg-[#8d8a83]" style={{ aspectRatio: `${W} / ${H}`, touchAction: "none" }}>
-        <canvas ref={canvas} className="block h-full w-full" role="img" aria-label={`The container yard from above. You are the ${myLook} tank. ${label ? `${label} ` : ""}${hud.tanks.filter((t) => t.hp).length} tanks still rolling.`} />
+        <canvas ref={canvas} className="block h-full w-full" role="img" aria-label={yardLabel} />
         {overlay}
         {aiming ? <p className="pointer-events-none absolute inset-x-0 top-2 text-center text-[0.8rem] font-bold text-white [text-shadow:0_1px_3px_#000]">Let go to fire</p> : null}
       </div>
@@ -672,11 +871,11 @@ export function TankArena({
         {said}
       </p>
       <div className="mt-3 grid h-[118px] touch-none grid-cols-2 gap-3">
-        <div data-tour="tank-stick" {...stick} className="relative grid place-items-center rounded-[18px] border-[3px] border-[#1f4c66] bg-[#0c2636] text-center text-[0.88rem] font-bold leading-snug text-[#9dc3d6]" role="application" aria-label="Drive: drag in the direction you want to go. Arrow keys work too.">
+        <div data-tour="tank-stick" {...stick} className="relative grid place-items-center rounded-[18px] border-[3px] border-[#1f4c66] bg-[#0c2636] text-center text-[0.88rem] font-bold leading-snug text-[#9dc3d6]" role="application" aria-label={stickLabel}>
           Drag to drive
           <div ref={stickKnob} hidden className="pointer-events-none absolute -m-[28px] h-14 w-14 rounded-full bg-[#f3efe3] shadow-[inset_0_-6px_0_#cfc8b4]" />
         </div>
-        <div data-tour="tank-fire" {...trigger} className="relative grid place-items-center rounded-[18px] border-[3px] border-[#8c2d20] bg-[#5a1c14] text-center text-[0.88rem] font-bold leading-snug text-[#ffd9cf]" role="application" aria-label="Fire: tap to fire at the nearest tank, or drag to aim and let go to fire. Space works too.">
+        <div data-tour="tank-fire" {...trigger} className="relative grid place-items-center rounded-[18px] border-[3px] border-[#8c2d20] bg-[#5a1c14] text-center text-[0.88rem] font-bold leading-snug text-[#ffd9cf]" role="application" aria-label={fireLabel}>
           <span>
             Tap to fire
             <br />

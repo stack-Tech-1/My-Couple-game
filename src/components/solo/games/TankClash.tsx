@@ -6,6 +6,7 @@ import type { SoloApi } from "../SoloShell";
 import { setTankResult } from "../tank/TankDoneTop";
 import { TANK_TASTE_SECONDS } from "@/lib/plus/plans";
 import { CountOverlay, TankArena, type ArenaDriver } from "@/components/tank/TankArena";
+import { TankSideways } from "@/components/tank/TankSideways";
 
 /** Tank Clash on your own: you against three computer tanks, with the rules running on your phone. */
 export function TankClash({ api }: { api: SoloApi<TankState> }) {
@@ -49,5 +50,9 @@ export function TankClash({ api }: { api: SoloApi<TankState> }) {
     }
   };
 
-  return <TankArena driver={driver} meId={0} soundOn={api.soundOn} overlay={<CountOverlay n={count} />} onFrame={onFrame} />;
+  return (
+    <TankSideways>
+      <TankArena driver={driver} meId={0} soundOn={api.soundOn} overlay={<CountOverlay n={count} />} onFrame={onFrame} pauseCtl={api.pause && api.resume ? { pause: api.pause, resume: api.resume } : undefined} />
+    </TankSideways>
+  );
 }

@@ -4,9 +4,9 @@
  * Heat: 1 Warm, 2 Hot, 3 Fire. Players can add their own cards (private to their room).
  * Every card can be skipped instantly, with no penalty and no explanation.
  */
-export type Heat = 1 | 2 | 3;
-export const HEAT_LABEL: Record<Heat, string> = { 1: "Warm", 2: "Hot", 3: "Fire" };
-export type Card = { text: string; heat: Heat };
+import type { Card, DiceFaces, FantasyItem, Heat } from "./after-dark-meta";
+// Only server code and admin pages import this file, so no one else's browser downloads the cards.
+export { FANTASY_GROUPS, HEAT_LABEL, type Card, type FantasyItem, type Heat } from "./after-dark-meta";
 
 const deck = (heat: Heat, lines: string[]): Card[] => lines.map((text) => ({ text, heat }));
 
@@ -97,7 +97,7 @@ export const DARES: Card[] = [
 ];
 
 /** Spicy Dice: one die says what, the other says where or how. Six faces each, per heat. */
-export const DICE: Record<Heat, { action: string[]; where: string[] }> = {
+export const DICE: DiceFaces = {
   1: {
     action: ["Kiss", "Whisper to", "Massage", "Hold", "Compliment", "Tickle"],
     where: ["your hand", "the cheek", "the shoulder", "the forehead", "for ten seconds", "with your eyes closed"],
@@ -191,8 +191,6 @@ export const NEVER: Card[] = [
 ];
 
 /** Fantasy Match: each person privately marks Yes / Maybe / No. Only mutual yeses are ever shown. */
-export type FantasyItem = { id: string; text: string; group: string };
-export const FANTASY_GROUPS = ["Romantic", "Playful", "Adventurous", "Bold"] as const;
 export const FANTASY: FantasyItem[] = [
   { id: "candle-dinner", group: "Romantic", text: "A candlelit dinner that ends in the bedroom" },
   { id: "slow-dance", group: "Romantic", text: "Slow dancing with nothing to do after" },

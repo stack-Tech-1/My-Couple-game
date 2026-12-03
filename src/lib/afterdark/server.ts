@@ -1,4 +1,5 @@
 import "server-only";
+import { FANTASY, type FantasyItem } from "@/content/after-dark";
 import { supabaseServer } from "@/lib/supabase/server";
 import type { RoomBundle } from "@/lib/room/types";
 
@@ -35,7 +36,10 @@ export async function getAfterDark(bundle: RoomBundle): Promise<AfterDarkState> 
   };
 }
 
-export type FantasyState = { picks: Record<string, "yes" | "maybe" | "no">; matches: string[]; progress: { mine: number; partner: number } };
+export type FantasyState = {
+  /** The list to answer, from the server so the browser never bundles it. */
+  items: FantasyItem[];
+  picks: Record<string, "yes" | "maybe" | "no">; matches: string[]; progress: { mine: number; partner: number } };
 
 /** Only my own picks and the mutual matches. My partner's picks are never readable. */
 export async function getFantasy(roomId: string, me: string): Promise<FantasyState> {
@@ -46,6 +50,7 @@ export async function getFantasy(roomId: string, me: string): Promise<FantasySta
     supabase.rpc("fantasy_progress", { p_room: roomId }),
   ]);
   return {
+    items: FANTASY,
     picks: Object.fromEntries(((picks ?? []) as { item_id: string; pick: "yes" | "maybe" | "no" }[]).map((p) => [p.item_id, p.pick])),
     matches: ((matches ?? []) as { item_id: string }[]).map((m) => m.item_id),
     progress: (progress as { mine: number; partner: number }[] | null)?.[0] ?? { mine: 0, partner: 0 },

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { FREE_CAREER_MODES } from "@/lib/solo/games/mama";
 import { isSoloGame } from "@/lib/solo/catalog";
 import { freeGameOfWeek } from "@/lib/engage/rotation";
+import { gameMeta } from "@/games/catalog";
 
 /**
  * Amah Plus, in one place: what's free, what it costs, and the free limits.
@@ -26,7 +27,12 @@ export const FREE_GAMES = new Set([
  * Solo games are free for everyone, always, so they can never count as Plus. One Plus game a
  * week is free for everyone too (the free game of the week).
  */
-export const isPlusGame = (gameId: string, at = Date.now()) => !FREE_GAMES.has(gameId) && !isSoloGame(gameId) && freeGameOfWeek(at).gameId !== gameId;
+/**
+ * After Dark is never sold: it's free, it isn't part of Plus, and no payment ever opens it. Its
+ * games are played like any other free game (and only once both people have opted in).
+ */
+export const isAfterDark = (gameId: string) => gameMeta(gameId)?.category === "spicy";
+export const isPlusGame = (gameId: string, at = Date.now()) => !FREE_GAMES.has(gameId) && !isAfterDark(gameId) && !isSoloGame(gameId) && freeGameOfWeek(at).gameId !== gameId;
 
 /** What checkout answers while payments are paused (Paystack still reviewing): the screens explain. */
 export const PAYMENTS_PAUSED = "payments-paused";

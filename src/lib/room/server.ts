@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import type { User } from "@supabase/supabase-js";
-import { supabaseServer } from "@/lib/supabase/server";
+import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { roomPlus } from "@/lib/plus/server";
 import { roomPlaysToday } from "@/lib/plus/limits";
 import type { Member, Moment, Profile, Room, RoomBundle, RoomKind, RoomSummary } from "./types";
@@ -81,7 +81,11 @@ export const getRoom = cache(async (roomId: string): Promise<RoomBundle | null> 
   if (!me) return null;
   const r = room as Room;
   // Today's plays are read alongside Plus (one round trip, not two) and kept only for a free room.
-  const [plus, plays] = await Promise.all([roomPlus(people.map((p) => p.profile.id), user.id, r.kind === "friends" ? r.id : undefined), roomPlaysToday(r.id)]);
+  const [plus, plays, afterDark] = await Promise.all([
+    roomPlus(people.map((p) => p.profile.id), user.id, r.kind === "friends" ? r.id : undefined),
+    roomPlaysToday(r.id),
+    r.kind === "couple" ? hasAdmin(people.map((p) => p.profile.id)) : Promise.resolve(false),
+  ]);
   // Nobody here has Plus: each game is free twice a day, so the library needs today's count.
   const free = plus.live && people.every((p) => !plus.until[p.profile.id]);
 
@@ -94,8 +98,16 @@ export const getRoom = cache(async (roomId: string): Promise<RoomBundle | null> 
     blocked: (blocks ?? []).map((b) => b.blocked_id as string),
     plus,
     freePlays: free ? plays : null,
+    afterDark,
   };
 });
+
+/** Is one of these people an Amah admin? (After Dark is only kept for the owners' own room.) */
+export async function hasAdmin(userIds: string[]): Promise<boolean> {
+  if (!userIds.length) return false;
+  const { data } = await supabaseAdmin().from("app_admins").select("user_id").in("user_id", userIds).limit(1);
+  return (data ?? []).length > 0;
+}
 
 /** My couple room (After Dark, notes, moods and other couple-only features). Null if I don't have one. */
 export const getMyRoom = cache(async (): Promise<RoomBundle | null> => {

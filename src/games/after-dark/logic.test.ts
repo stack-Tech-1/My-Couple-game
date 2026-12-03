@@ -5,7 +5,8 @@ import { DARES, DICE, FANTASY, HOT_SEAT, NEVER, TRUTHS } from "@/content/after-d
 import { hotSeat, neverHaveI, spicyDice, truthOrDare, type TodState } from "./logic";
 
 const P = ["ada", "bo"] as const;
-const ctx = { now: 0 };
+// The server hands the decks to a game as it starts (ctx.content); the tests do the same.
+const ctx = { now: 0, content: { truth: TRUTHS, dare: DARES, hot_seat: HOT_SEAT, never: NEVER } };
 const mv = <S,>(g: AnyGameLogic, s: S, by: string, m: object) => runMove(g, s, m, by, ctx).next as S;
 
 describe("after dark content", () => {
@@ -63,7 +64,7 @@ describe("truth or dare", () => {
 
 describe("spicy dice", () => {
   it("rolls faces from the current heat and hides the seed", () => {
-    let s = spicyDice.initialState("seed", P, { maxHeat: 2 }, ctx);
+    let s = spicyDice.initialState("seed", P, { maxHeat: 2, dice: DICE }, ctx);
     s = mv(spicyDice, s, s.players[s.turn], { type: "roll" });
     expect(DICE[1].action).toContain(s.roll!.action);
     const v = spicyDice.viewFor(s, "ada");

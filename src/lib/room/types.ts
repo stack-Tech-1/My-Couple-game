@@ -101,6 +101,11 @@ export type RoomBundle = {
   blocked: string[];
   /** Who in this room has Amah Plus (and whether Plus is live at all). */
   plus: PlusInfo;
+  /**
+   * After Dark is allowed here: a couple room with an Amah admin in it. It was removed for
+   * everyone else in December 2026 (Paystack's review); it stays only for the owners' own room.
+   */
+  afterDark?: boolean;
   /** A free room (nobody has Plus): each game's plays today. Null when nothing is limited. */
   freePlays?: { used: Record<string, number>; resetsAt: string } | null;
 };

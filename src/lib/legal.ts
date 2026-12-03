@@ -11,5 +11,5 @@ export const OPERATOR = {
 } as const;
 
 export const TERMS_VERSION = "2026-11-30";
-export const TERMS_UPDATED = "30 November 2026";
+export const TERMS_UPDATED = "3 December 2026";
 export const MIN_AGE = 18;

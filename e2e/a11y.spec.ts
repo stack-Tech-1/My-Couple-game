@@ -47,6 +47,7 @@ test("accessibility: key screens have no serious or critical violations", async 
       await audit(p, f);
     }
 
+    await admin.from("app_admins").insert({ user_id: a.id });
     await admin.from("room_members").update({ age_confirmed_at: new Date().toISOString(), spicy_opt_in: true }).eq("room_id", roomId);
     await p.goto(`/room/${roomId}/after-dark`);
     await audit(p, "after dark (pin)");

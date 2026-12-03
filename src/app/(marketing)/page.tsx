@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { CompanyLine } from "@/components/CompanyLine";
 import type { Metadata } from "next";
 import { APP_DESCRIPTION, APP_NAME } from "@/lib/config";
 import { Logo, LogoMark } from "@/design/Logo";
@@ -31,12 +32,11 @@ const featured: Record<string, string> = {
   coop: "split-clues",
   personal: "how-well",
   romantic: "love-notes",
-  spicy: "fantasy-match",
 };
 
 /** The ledger strip: four numbers, each on its own cut of colour. */
 const LEDGER: [string, string, string, string][] = [
-  [String(GAMES.length), "games, from Whot to love notes", "var(--fab-indigo)", "#f6efe6"],
+  [String(GAMES.filter((g) => g.category !== "spicy").length), "games, from Whot to love notes", "var(--fab-indigo)", "#f6efe6"],
   ["2", "in a couple room. Only ever.", "var(--fab-hibiscus)", "#fff8f0"],
   ["8", "friends in a friend room", "var(--fab-palm)", "#fff8f0"],
   ["0", "ads, feeds or audiences", "var(--fab-marigold)", "#1b1519"],
@@ -81,7 +81,7 @@ export default function Landing() {
             </h1>
             <p className="mt-7 max-w-[34rem] text-[1.12rem] leading-relaxed text-muted">
               A private room for the two of you: cards, board games, trivia about each other, love notes that unlock
-              on a date you choose, and an after-dark corner you both have to open. And when the group chat wants a
+              on a date you choose. And when the group chat wants a
               rematch, a friend room fits up to eight. Everyone plays from their own phone, live.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
@@ -102,7 +102,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <Selvedge words={["GAMES FOR THE PEOPLE CLOSEST TO YOU", `${GAMES.length} GAMES`]} />
+        <Selvedge words={["GAMES FOR THE PEOPLE CLOSEST TO YOU", `${GAMES.filter((g) => g.category !== "spicy").length} GAMES`]} />
 
         {/* Ledger strip */}
         <section aria-label="At a glance" className="mx-auto max-w-6xl px-4 pt-14 sm:px-8">
@@ -129,7 +129,7 @@ export default function Landing() {
           </div>
 
           <ul className="mt-10 grid gap-3 md:grid-cols-2">
-            {CATEGORY_ORDER.map((c, i) => {
+            {CATEGORY_ORDER.filter((c) => c !== "spicy").map((c, i) => {
               const cat = CATEGORIES[c];
               const l = CATEGORY_LOOKS[c];
               const games = gamesIn(c);
@@ -145,7 +145,7 @@ export default function Landing() {
                   <div className="relative min-w-0 flex-1">
                     <h3 className="display text-[clamp(1.7rem,4vw,2.2rem)] leading-tight">{cat.label}</h3>
                     <p className="mt-1 opacity-90">{cat.blurb}</p>
-                    <p className={`mt-3 text-[0.9rem] font-semibold opacity-85 ${c === "spicy" ? "hidden" : ""}`}>
+                    <p className="mt-3 text-[0.9rem] font-semibold opacity-85">
                       {`${names.slice(0, i === 0 ? 10 : 5).join(", ")}${names.length > (i === 0 ? 10 : 5) ? ` and ${names.length - (i === 0 ? 10 : 5)} more` : ""}`}
                     </p>
                   </div>
@@ -216,45 +216,6 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* After dark keeps its own dark, ember look. */}
-        <section className="relative isolate overflow-hidden bg-[#120c0e] text-[#f4e4da]" aria-labelledby="afterdark">
-          <div
-            aria-hidden
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                "radial-gradient(50% 60% at 90% 10%, rgba(232,86,58,.28), transparent 70%), radial-gradient(40% 50% at 0% 100%, rgba(91,26,43,.55), transparent 70%)",
-            }}
-          />
-          <div className="relative mx-auto grid max-w-6xl gap-14 px-4 py-24 sm:px-8 lg:grid-cols-2 max-md:gap-8 max-md:py-16">
-            <div>
-              <p className="eyebrow text-[#ff8a6e]">After dark · 18+</p>
-              <h2 id="afterdark" className="display mt-4 text-[clamp(2.4rem,6vw,4rem)]">
-                The lights dim only when you <em className="display-wonk">both</em> say so.
-              </h2>
-              <p className="mt-6 max-w-md leading-relaxed text-[#c9b0a7]">
-                Flirty, teasing, and as bold as you both choose. A separate corner of the app with its own rules, built
-                so that nobody is ever surprised, pressured or put on the spot.
-              </p>
-            </div>
-            <ul className="cut grid gap-px overflow-hidden border border-[#3d2127] bg-[#3d2127] sm:grid-cols-2">
-              {[
-                ["Two keys", "Each of you confirms you're 18+ and opts in separately. One no keeps it locked."],
-                ["Lowest ceiling wins", "You each set a max heat. The game never goes past the lower one."],
-                ["Skip, no questions", "Pass on any card instantly. No penalty, and nobody is told why."],
-                ["Private by design", "Fantasy Match only reveals mutual yeses. A no is never shown."],
-                ["Discreet mode", "Its own PIN, blurs when you switch apps, one-tap exit to a neutral screen."],
-                ["Your own deck", "Write custom cards. They exist only inside your room."],
-              ].map(([t, b]) => (
-                <li key={t} className="bg-[#160e11] p-6">
-                  <p className="font-semibold text-[#f4e4da]">{t}</p>
-                  <p className="mt-2 text-[0.92rem] leading-relaxed text-[#b99a92]">{b}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </section>
-
         {/* Privacy */}
         <section className="mx-auto max-w-6xl px-4 py-24 sm:px-8 max-md:py-16" aria-labelledby="privacy">
           <div className="grid gap-12 lg:grid-cols-[1fr_1.2fr] max-md:gap-8">
@@ -268,7 +229,7 @@ export default function Landing() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {[
-                ["Locked to two", "Once your partner joins a couple room, the invite code is retired. No third account can get in, and After Dark never exists in friend rooms."],
+                ["Locked to two", "Once your partner joins a couple room, the invite code is retired. No third account can get in."],
                 ["Hidden means hidden", "Your hand of cards and sealed answers never even reach your partner's phone until they should."],
                 ["Photos stay private", "Memory Lane photos sit in private storage and load through short-lived links."],
                 ["Leave cleanly", "Delete your account and everything you wrote goes with it. One button, no email to support."],
@@ -312,8 +273,10 @@ export default function Landing() {
             <Link prefetch={false} href="/terms" className="hover:text-fg">Terms</Link>
             <Link prefetch={false} href="/privacy" className="hover:text-fg">Privacy</Link>
             <Link prefetch={false} href="/adults" className="hover:text-fg">18+ notice</Link>
+            <Link prefetch={false} href="/refunds" className="hover:text-fg">Refunds</Link>
           </nav>
         </div>
+        <CompanyLine className="mx-auto max-w-6xl px-4 pb-10 sm:px-8" />
       </footer>
     </div>
   );

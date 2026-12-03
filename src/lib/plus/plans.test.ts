@@ -12,7 +12,8 @@ describe("Amah Plus plans", () => {
     const at = Date.parse("2026-11-18T12:00:00Z");
     const free = freeGameOfWeek(at).gameId;
     expect(isPlusGame("chess", at)).toBe(true);
-    expect(isPlusGame("truth-or-dare", at)).toBe(true);
+    // After Dark is never sold (Paystack, December 2026): free, and never part of Plus.
+    for (const id of ["truth-or-dare", "spicy-dice", "hot-seat", "never-have-i", "fantasy-match"]) expect(isPlusGame(id, at)).toBe(false);
     expect(isPlusGame("whot", at)).toBe(false);
     expect(isPlusGame(free, at)).toBe(false);
     for (const id of WEEKLY_ROTATION) if (id !== free) expect(isPlusGame(id, at)).toBe(true);

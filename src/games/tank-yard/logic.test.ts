@@ -3,6 +3,7 @@ import { runMove, MoveRejected } from "@/games/_engine/runner";
 import { readPass, signPass, tankRoster, type RoundResult } from "@/lib/tank/net";
 import { newTank, step } from "@/lib/solo/games/tank";
 import { tankYard, type TankYardState } from "./logic";
+import type { Players } from "@/games/_engine/types";
 
 const P = ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"] as const;
 const ctx = (verified?: RoundResult) => ({ now: 0, ...(verified ? { verified } : {}) });
@@ -96,7 +97,7 @@ describe("Tank Clash with friends", () => {
   const playN = (s: TankYardState, w: number | null) => runMove(tankYard, s, { type: "round", result: "x".repeat(12) }, s.players[0]!, ctx({ k: s.key, r: s.round, w, st: st6(s.players.length) })).next as TankYardState;
 
   it("everyone for themselves: each player's wins, first to three", () => {
-    let s = tankYard.initialState("key", six.slice(0, 4), { mode: "versus" }, ctx());
+    let s = tankYard.initialState("key", six.slice(0, 4) as unknown as Players, { mode: "versus" }, ctx());
     expect(s.wins).toEqual([0, 0, 0, 0]);
     for (const w of [2, 1, 2, null, 2]) s = playN(s, w);
     expect(s.wins).toEqual([0, 1, 3, 0]);
@@ -104,7 +105,7 @@ describe("Tank Clash with friends", () => {
   });
 
   it("two teams: Gold against Blue, and the match ends without a single winner", () => {
-    let s = tankYard.initialState("key", six.slice(0, 5), { mode: "team" }, ctx());
+    let s = tankYard.initialState("key", six.slice(0, 5) as unknown as Players, { mode: "team" }, ctx());
     for (const w of [1, 1, 0, 1]) s = playN(s, w);
     expect(s.wins).toEqual([1, 3]);
     expect(s.rounds.map((r) => r.won)).toEqual(["Blue team", "Blue team", "Gold team", "Blue team"]);

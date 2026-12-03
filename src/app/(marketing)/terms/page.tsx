@@ -17,7 +17,6 @@ export default function Terms() {
           <li>Amah is a private game room for adults: a couple room for two, and friend rooms for up to eight. You must be {MIN_AGE} or older.</li>
           <li>Be kind to the people in your rooms and honest with us. No harassment, no illegal content, and no nude or sexually explicit photos, stickers or voice notes.</li>
           <li>What you create stays yours. You let us store and show it to the people in that room so Amah can work.</li>
-          <li>After Dark is optional, adults-only, and opens only when both of you say yes.</li>
           <li>Amah has a free plan and a paid plan, Amah Plus. Card plans renew until you cancel, and you can cancel any time in Settings. Until Amah Plus opens, everything is free.</li>
           <li>Nigerian law applies.</li>
         </ul>
@@ -40,7 +39,7 @@ export default function Terms() {
       <ul>
         <li>There are two kinds of room. A <strong>couple room</strong> is shared by two people; you can be in one at a time. A <strong>friend room</strong> holds up to eight people; you can be in up to five. Anything you share in a room, such as messages, voice notes, notes, photos and answers, can be seen by everyone in that room, except things the app keeps hidden by design (described in the Privacy Policy).</li>
         <li>Friend rooms have an owner: the person who started the room, or whoever it was handed to. The owner can rename the room, share or change its invite code, and remove people. If the owner leaves, they can choose the next owner; otherwise the person who has been in the room longest becomes the owner.</li>
-        <li>Friend rooms have games and a group chat only. After Dark and the couple features (such as love notes, Memory Lane and moods) are only ever available in couple rooms.</li>
+        <li>Friend rooms have games and a group chat only. The couple features (such as love notes, Memory Lane and moods) are only ever available in couple rooms.</li>
         <li>Only invite people you trust. You can leave a room at any time in Settings. In a couple room, your partner keeps the room and its shared history, and gets a new invite code. In a friend room, everyone else keeps the room.</li>
         <li>You can block your partner, which removes you from your couple room. In a friend room, blocking someone hides their messages and game invites from you, and nobody has to leave. You can report anything that breaks these Terms.</li>
       </ul>
@@ -59,12 +58,10 @@ export default function Terms() {
       </ul>
       <p>If you break these rules, we may remove content, limit features, or suspend or delete your account (see section 8).</p>
 
-      <h2>4. After Dark (18+)</h2>
+      <h2>4. Adults only</h2>
       <ul>
-        <li>After Dark contains suggestive content for adults. At the Fire heat level, which both of you must choose, some cards are sexually explicit. It is off by default and opens only when <strong>both</strong> members of a room have each confirmed they are {MIN_AGE}+ and chosen to opt in on their own device.</li>
-        <li>Consent matters more than any game. Either of you can skip any card, end any game, or switch After Dark off at any time. That locks it for both of you and ends any After Dark game in progress. No one is ever required to do anything.</li>
-        <li>Custom cards are text only, private to the two of you, and follow the same rules as everything else in section 3.</li>
-        <li>Content in After Dark is meant for two consenting adults in a relationship. Do not use it to pressure anyone, and do not record or share what happens without your partner&apos;s consent.</li>
+        <li>Amah is for people aged {MIN_AGE} and over. Everyone gives their date of birth once, before they can use it.</li>
+        <li>Amah has no sexually explicit content. An earlier optional section, After Dark, has been removed. If you used it, you can delete what you saved there in Settings.</li>
         <li>See our <Link prefetch={false} href="/adults" className="underline underline-offset-2">18+ notice</Link>.</li>
       </ul>
 

@@ -18,7 +18,7 @@ export default function Privacy() {
           <li>We collect what the app needs to work: your email, the name and avatar you choose, your room, and what you create and play inside it.</li>
           <li>What you share in a room is visible only to the people in that room: your partner in a couple room, or the members of a friend room. Our team does not read your messages, notes, answers, photos or voice notes, except when something is reported to us or the law requires it.</li>
           <li>We never sell your data and we don&apos;t show ads.</li>
-          <li>After Dark choices can reveal information about your sex life, which the law treats as sensitive. We only process it with your explicit consent, and you can withdraw it at any time.</li>
+          <li>Amah used to have an optional 18+ section, After Dark. It has been removed. If you used it, what you saved there stays private until you delete it in Settings.</li>
           <li>You can see, download, correct or delete your data. Deleting your account deletes what you created.</li>
           <li>Amah is for people aged {MIN_AGE} and over.</li>
         </ul>
@@ -47,7 +47,7 @@ export default function Privacy() {
           Memory Lane photos and captions, bucket-list items and similar content.
         </li>
         <li>
-          <strong>After Dark (optional, 18+):</strong> your age confirmation and opt-in, your heat limit, a hashed (scrambled) PIN, custom cards you write and your
+          <strong>After Dark (removed):</strong> if you used it before it was removed, your age confirmation and opt-in, your heat limit, a hashed (scrambled) PIN, custom cards you write and your
           Fantasy Match picks. See section 5.
         </li>
         <li><strong>Feedback, reports and support:</strong> what you send us, and when you report a message, photo, voice note or sticker, a copy of it.</li>
@@ -124,17 +124,12 @@ export default function Privacy() {
         <li><strong>No one else</strong> in Amah can see your room.</li>
       </ul>
 
-      <h2>5. After Dark and sensitive data</h2>
+      <h2>5. After Dark (removed) and sensitive data</h2>
       <p>
-        After Dark is an optional section for adults. Your choices there (opting in, your heat limit, custom cards, Fantasy Match picks, and the games you play there with their moves and answers) can reveal information
-        about your sex life, which the NDPA treats as <strong>sensitive personal data</strong>. We process it only with your explicit consent, which you give
-        when you opt in on your own phone. You can withdraw consent at any time by switching After Dark off. That locks it for both of you and ends any After Dark game in progress. Your custom cards,
-        picks and past games stay stored privately so they are there if you both opt in again. You can delete all of it yourself at any time, open or closed, with
+        After Dark was an optional section for adults. It has been removed from Amah. Your choices there (opting in, your heat limit, custom cards, Fantasy Match picks, and the games you play there with their moves and answers) can reveal information
+        about your sex life, which the NDPA treats as <strong>sensitive personal data</strong>. We processed it only with your explicit consent, which you gave
+        when you opted in on your own phone. What you saved there stays stored privately until you delete it. You can delete all of it yourself at any time with
         &ldquo;Delete my After Dark data&rdquo; in Settings, or ask us to. Games you played together are deleted for both of you.
-      </p>
-      <p>
-        Fantasy Match is designed so your partner only ever sees the items you <em>both</em> picked. Your other picks are never shown to them, and they are not
-        shown to our team either.
       </p>
 
       <h2>6. Who we share data with</h2>

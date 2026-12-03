@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { GameLogic, Outcome, PlayerId, Players } from "@/games/_engine/types";
 import { makeRng, shuffle } from "@/games/_engine/rng";
-import { DARES, DICE, HOT_SEAT, NEVER, TRUTHS, type Card, type Heat } from "@/content/after-dark";
+import type { Card, DiceFaces, Heat } from "@/content/after-dark-meta";
 
 /**
  * Shared rules for every After Dark game:
@@ -16,7 +16,9 @@ export const isSpicy = (id: string) => (SPICY_IDS as readonly string[]).includes
 const heat = z.union([z.literal(1), z.literal(2), z.literal(3)]);
 export const customCardSchema = z.object({ deck: z.enum(["truth", "dare", "hotseat", "never", "dice_action", "dice_where"]), heat, text: z.string().min(2).max(200) });
 export type CustomCard = z.infer<typeof customCardSchema>;
-export const spicyConfigSchema = z.object({ maxHeat: heat.default(1), custom: z.array(customCardSchema).max(500).default([]) });
+const faces = z.object({ action: z.array(z.string()).min(1), where: z.array(z.string()).min(1) });
+/** The card decks come in the game's content (ctx.content); the dice faces come here, from the server. */
+export const spicyConfigSchema = z.object({ maxHeat: heat.default(1), custom: z.array(customCardSchema).max(500).default([]), dice: z.object({ 1: faces, 2: faces, 3: faces }).optional() });
 export type SpicyConfig = z.input<typeof spicyConfigSchema>;
 
 const withCustom = (base: Card[], custom: CustomCard[], deck: CustomCard["deck"], max: Heat): Card[] =>
@@ -69,8 +71,8 @@ export const truthOrDare: GameLogic<TodState, TodMove, TodView, SpicyConfig> = {
       turn: makeRng(seed).int(2) as 0 | 1,
       maxHeat: max,
       heat: 1,
-      truths: makeDeck(withCustom(ctx?.content?.truth?.length ? ctx.content.truth : TRUTHS, cfg.custom, "truth", max), seed, "t"),
-      dares: makeDeck(withCustom(ctx?.content?.dare?.length ? ctx.content.dare : DARES, cfg.custom, "dare", max), seed, "d"),
+      truths: makeDeck(withCustom(ctx?.content?.truth ?? [], cfg.custom, "truth", max), seed, "t"),
+      dares: makeDeck(withCustom(ctx?.content?.dare ?? [], cfg.custom, "dare", max), seed, "d"),
       current: null,
       ended: false,
     };
@@ -106,14 +108,16 @@ export const truthOrDare: GameLogic<TodState, TodMove, TodView, SpicyConfig> = {
 // ---------------------------------------------------------------------------
 // Spicy Dice
 // ---------------------------------------------------------------------------
-export type DiceState = { players: Players; seed: string; cursor: number; turn: 0 | 1; maxHeat: Heat; heat: Heat; custom: CustomCard[]; roll: { action: string; where: string; a: number; w: number } | null; rollId: number; ended: boolean };
+export type DiceState = { players: Players; seed: string; cursor: number; turn: 0 | 1; maxHeat: Heat; heat: Heat; custom: CustomCard[]; dice?: DiceFaces; roll: { action: string; where: string; a: number; w: number } | null; rollId: number; ended: boolean };
 export type DiceMove = { type: "roll" } | { type: "done" } | { type: "skip" } | { type: "heat"; heat: Heat } | { type: "end" };
-export type DiceView = Omit<DiceState, "seed" | "cursor" | "custom"> & { me: PlayerId; turnId: PlayerId; faces: { action: string[]; where: string[] } };
+export type DiceView = Omit<DiceState, "seed" | "cursor" | "custom" | "dice"> & { me: PlayerId; turnId: PlayerId; faces: { action: string[]; where: string[] } };
 
 /** Six base faces at the current heat, plus any custom faces for this room at or below it. */
-function facesFor(s: Pick<DiceState, "heat" | "custom">) {
+function facesFor(s: Pick<DiceState, "heat" | "custom" | "dice">) {
   const extra = (deck: CustomCard["deck"]) => s.custom.filter((c) => c.deck === deck && c.heat <= s.heat).map((c) => c.text);
-  return { action: [...DICE[s.heat].action, ...extra("dice_action")], where: [...DICE[s.heat].where, ...extra("dice_where")] };
+  // The faces come from the server with the game (a game saved before that has none: a plain pair).
+  const base = s.dice?.[s.heat] ?? { action: ["Kiss"], where: ["the cheek"] };
+  return { action: [...base.action, ...extra("dice_action")], where: [...base.where, ...extra("dice_where")] };
 }
 function rollDice(s: DiceState): DiceState {
   const rng = makeRng(s.seed, s.cursor);
@@ -138,7 +142,7 @@ export const spicyDice: GameLogic<DiceState, DiceMove, DiceView, SpicyConfig> = 
   },
   initialState(seed, players, config) {
     const cfg = spicyConfigSchema.parse(config);
-    return { players, seed, cursor: 0, turn: makeRng(seed).int(2) as 0 | 1, maxHeat: cfg.maxHeat as Heat, heat: 1, custom: cfg.custom.filter((c) => c.heat <= cfg.maxHeat), roll: null, rollId: 0, ended: false };
+    return { players, seed, cursor: 0, turn: makeRng(seed).int(2) as 0 | 1, maxHeat: cfg.maxHeat as Heat, heat: 1, custom: cfg.custom.filter((c) => c.heat <= cfg.maxHeat), dice: cfg.dice, roll: null, rollId: 0, ended: false };
   },
   validateMove(s, m, by) {
     if (s.ended) return false;
@@ -162,7 +166,7 @@ export const spicyDice: GameLogic<DiceState, DiceMove, DiceView, SpicyConfig> = 
   },
   isOver: (s): Outcome => (s.ended ? { over: true, complete: true } : { over: false }),
   viewFor: (s, p) => {
-    const { seed: _s, cursor: _c, custom: _x, ...rest } = s;
+    const { seed: _s, cursor: _c, custom: _x, dice: _d, ...rest } = s;
     return { ...rest, me: p, turnId: s.players[s.turn], faces: facesFor(s) };
   },
 };
@@ -191,7 +195,7 @@ export const hotSeat: GameLogic<SeatState, SeatMove, SeatView, SpicyConfig> = {
   initialState(seed, players, config, ctx) {
     const cfg = spicyConfigSchema.parse(config);
     const max = cfg.maxHeat as Heat;
-    const deck = makeDeck(withCustom(ctx?.content?.hot_seat?.length ? ctx.content.hot_seat : HOT_SEAT, cfg.custom, "hotseat", max), seed, "h");
+    const deck = makeDeck(withCustom(ctx?.content?.hot_seat ?? [], cfg.custom, "hotseat", max), seed, "h");
     const first = draw(deck, 1);
     return { players, seat: makeRng(seed).int(2) as 0 | 1, maxHeat: max, heat: 1, deck: first.deck, current: first.card, answered: 0, ended: false };
   },
@@ -249,7 +253,7 @@ export const neverHaveI: GameLogic<NeverState, NeverMove, NeverView, SpicyConfig
   initialState(seed, players, config, ctx) {
     const cfg = spicyConfigSchema.parse(config);
     const max = cfg.maxHeat as Heat;
-    const deck = makeDeck(withCustom(ctx?.content?.never?.length ? ctx.content.never : NEVER, cfg.custom, "never", max), seed, "n");
+    const deck = makeDeck(withCustom(ctx?.content?.never ?? [], cfg.custom, "never", max), seed, "n");
     const first = draw(deck, 1);
     return { players, maxHeat: max, heat: 1, deck: first.deck, current: first.card, answers: { [players[0]]: null, [players[1]]: null }, tally: { [players[0]]: 0, [players[1]]: 0 }, ended: false };
   },

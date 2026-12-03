@@ -26,7 +26,7 @@ const member = (over: Partial<Member> = {}): Member => ({
   max_heat: 1,
   ...over,
 });
-const bundle = (me: Partial<Member>, partner: Partial<Member> | null, kind: "couple" | "friends" = "couple"): RoomBundle => {
+const bundle = (me: Partial<Member>, partner: Partial<Member> | null, kind: "couple" | "friends" = "couple", afterDark = true): RoomBundle => {
   const meP = { profile: { id: "a", display_name: "A", avatar_key: "fig", avatar_hue: 1, onboarded_at: "" }, member: member(me) };
   const partnerP = partner ? { profile: { id: "b", display_name: "B", avatar_key: "fig", avatar_hue: 1, onboarded_at: "" }, member: member(partner) } : null;
   return {
@@ -37,6 +37,7 @@ const bundle = (me: Partial<Member>, partner: Partial<Member> | null, kind: "cou
     rooms: [],
     blocked: [],
     plus: { live: false, until: {}, trial: [], trialUsed: false },
+    afterDark,
   };
 };
 
@@ -47,6 +48,7 @@ describe("after dark gate", () => {
   it("stays locked if one partner hasn't confirmed age", () => expect(afterDarkOpen(bundle(yes, { spicy_opt_in: true }))).toBe(false));
   it("opens only when both have both keys", () => expect(afterDarkOpen(bundle(yes, yes))).toBe(true));
   it("never opens in a friend room", () => expect(afterDarkOpen(bundle(yes, yes, "friends"))).toBe(false));
+  it("never opens for a couple with no admin: it was removed for everyone else", () => expect(afterDarkOpen(bundle(yes, yes, "couple", false))).toBe(false));
   it("caps heat at the lower maximum", () => {
     expect(effectiveMaxHeat(bundle({ max_heat: 3 }, { max_heat: 2 }))).toBe(2);
     expect(effectiveMaxHeat(bundle({ max_heat: 1 }, { max_heat: 3 }))).toBe(1);

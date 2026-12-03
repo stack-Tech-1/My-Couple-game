@@ -1,4 +1,6 @@
 import "server-only";
+import { hasAdmin } from "@/lib/room/server";
+import { DICE } from "@/content/after-dark";
 import { readTankResult, tankServer, tankTicket } from "@/lib/tank/server";
 import { randomBytes } from "node:crypto";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
@@ -20,6 +22,9 @@ import { surpriseFor } from "@/lib/engage/surprise";
 
 /** Both current members confirmed 18+ and opted in. The same gate the database uses. */
 async function spicyUnlocked(roomId: string): Promise<boolean> {
+  // After Dark only exists in a room with an Amah admin in it; everywhere else it's gone.
+  const { data: members } = await supabaseAdmin().from("room_members").select("user_id").eq("room_id", roomId);
+  if (!(await hasAdmin((members ?? []).map((m) => m.user_id as string)))) return false;
   const { data } = await supabaseAdmin().rpc("spicy_unlocked", { p_room: roomId });
   return data === true;
 }
@@ -164,7 +169,7 @@ export async function createSession(gameId: string, rawConfig: unknown, rematchO
     const { data: limits } = await supabaseAdmin().from("room_members").select("max_heat").eq("room_id", mine.room_id);
     const maxHeat = Math.min(...(limits ?? []).map((m) => Number(m.max_heat)), 3);
     const { data: custom } = await supabaseAdmin().from("custom_cards").select("deck, heat, text").eq("room_id", mine.room_id).lte("heat", maxHeat).limit(500);
-    spicyConfig = { maxHeat, custom: custom ?? [] };
+    spicyConfig = { maxHeat, custom: custom ?? [], dice: DICE };
   }
 
   // Room house rules first, then anything the caller passed explicitly.
