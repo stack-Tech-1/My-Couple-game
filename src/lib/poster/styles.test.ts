@@ -47,7 +47,7 @@ describe("share posters", () => {
     expect(fitSize("A VERY LONG NAME INDEED", 220, 940, 0.78)).toBeLessThan(60);
     expect(numberWord(6)).toBe("Six");
     expect(numberWord(31)).toBe("31");
-    expect(filmTitle("Whot")).toBe("Whot Wahala");
+    expect(filmTitle("Whot")).toBe("Whot Battle");
     expect(filmTitle("Riddle Me This")).toBe("Riddle Me This Palava");
   });
 });

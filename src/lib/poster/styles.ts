@@ -87,11 +87,10 @@ function danfo(d: PosterData): string {
   const K = "#111111";
   const R = "#d6261d";
   const saying = pickFrom(SAYINGS, d.seed);
-  const top = pickFrom(["OSHODI", "OBALENDE", "YABA", "OJUELEGBA", "CMS", "IKEJA"], d.seed + "a");
   const out: string[] = [svgOpen(Y)];
   // Black bands with the route, like the side of the bus.
   out.push(`<rect y="0" width="1080" height="96" fill="${K}"/><rect y="118" width="1080" height="26" fill="${K}"/>`);
-  out.push(text(540, 66, `${top}  ·  AMAH  ·  ${top === "CMS" ? "YABA" : "CMS"}`, `text-anchor="middle" font-family="Bungee" font-size="44" letter-spacing="6" fill="${Y}"`));
+  out.push(text(540, 66, "AMAH", `text-anchor="middle" font-family="Bungee" font-size="44" letter-spacing="6" fill="${Y}"`));
   out.push(text(540, 250, saying.toUpperCase(), `text-anchor="middle" font-family="Bungee" font-size="${fitSize(saying, 52, 900, 0.72)}" letter-spacing="3" fill="${K}"`));
   // The names, painted big with a red drop shadow.
   const names = d.people.map((p) => p.name.toUpperCase());
@@ -232,7 +231,7 @@ function owambe(d: PosterData): string {
 // ---- nollywood ----------------------------------------------------------------------------------
 
 const FILM_TITLES: Record<string, string> = {
-  Whot: "Whot Wahala",
+  Whot: "Whot Battle",
   Ludo: "Ludo Loyalty",
   Ayo: "Ayo Assassins",
   Chess: "Checkmate in Ikeja",
@@ -252,7 +251,7 @@ const FILM_TITLES: Record<string, string> = {
   "Zobo Sort": "The Zobo Code",
 };
 export const filmTitle = (game: string | null) => (game ? (FILM_TITLES[game] ?? `${game} Palava`) : "Love and Wahala");
-const QUOTES = ["Them no dey gree each other.", "I laughed, I cried, I asked for a rematch.", "Two people. One phone. No peace.", "The rivalry of the year.", "Better than my landlord's generator."];
+const QUOTES = ["Dem no won gree for each other.", "I laughed, I cried, I asked for a rematch.", "Two people. One phone. No peace.", "The rivalry of the year.", "Better than my landlord's generator."];
 const BY = ["THE WHOLE COMPOUND", "THEIR GROUP CHAT", "THE NEIGHBOURS", "MAMA PUT CUSTOMERS", "EVERY AUNTY AT THE PARTY"];
 
 function nollywood(d: PosterData): string {
