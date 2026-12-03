@@ -26,6 +26,8 @@ export type MoveContext = {
   content?: ContentPack;
   /** Word games: the server's dictionary check. Absent on the client, where words aren't judged. */
   isWord?: (word: string) => boolean;
+  /** Tank Clash: the round result, once the server has checked the game server's signature. */
+  verified?: unknown;
 };
 
 export type Rules = {
@@ -82,6 +84,10 @@ export type GameProps<View, Move> = {
     on: (event: string, handler: (payload: unknown) => void) => () => void;
   };
   sound: (name: SoundName) => void;
+  /** This game's session id (for games that talk to a game server). */
+  sessionId?: string;
+  /** The member's sound switch, for games with their own sounds. */
+  soundOn?: boolean;
 };
 
 export type SoundName = "tap" | "drop" | "flip" | "roll" | "win" | "lose" | "tick" | "invite";

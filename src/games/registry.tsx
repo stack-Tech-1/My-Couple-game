@@ -32,6 +32,7 @@ import { LoveStylesBoard } from "./love-styles/Board";
 import { SamePageBoard } from "./same-page/Board";
 import { DontLaughBoard } from "./dont-laugh/Board";
 import { MostLikelyBoard } from "./most-likely/Board";
+import { TankYardBoard } from "./tank-yard/Board";
 
 /**
  * Client registry: game id -> component. Logic comes from the server-safe
@@ -74,6 +75,7 @@ const components: Record<string, ComponentType<GameProps<any, any>>> = {
   "same-page": SamePageBoard,
   "dont-laugh": DontLaughBoard,
   "most-likely": MostLikelyBoard,
+  "tank-yard": TankYardBoard,
 };
 
 export function gameComponent(id: string) {

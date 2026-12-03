@@ -44,6 +44,7 @@ export const GAME_LOOKS: Record<string, Look> = {
   "know-me-trivia": look("peach", "olokoto", WINE),
   "word-duel": look("sage", "digi", EMBER),
   "reflex-duel": look("brass", "iye", EMBER),
+  "tank-yard": look("sky", "isan", EMBER),
   "draw-guess": look("lilac", "olokoto", EMBER),
   riddles: look("sky", "olokoto", WINE),
   "naija-trivia": look("mint", "ade", EMBER),

@@ -17,6 +17,13 @@ export const GAME_MODES: Record<string, GameMode> = {
       { value: "live", label: "Live", hint: "2 minutes a turn, for when you're both here." },
     ],
   },
+  "tank-yard": {
+    key: "mode",
+    options: [
+      { value: "versus", label: "Against each other", hint: "Just you two in the yard. First to three rounds." },
+      { value: "team", label: "Same side", hint: "You two against two computer tanks. First side to three rounds." },
+    ],
+  },
   ludo: {
     key: "twoDice",
     options: [

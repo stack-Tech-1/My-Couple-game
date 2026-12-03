@@ -12,7 +12,8 @@ import { fuzzMove, type FuzzHints } from "./fuzz-player";
  */
 const BOT_GAMES = new Set(["whot", "ludo", "ayo", "draughts", "tic-tac-toe", "connect-four", "box-am"]);
 const IDS = ["00000000-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b", "00000000-0000-4000-8000-00000000000c", "00000000-0000-4000-8000-00000000000d"];
-const games = Object.values(GAME_LOGIC).filter((g) => !BOT_GAMES.has(g.id));
+// Tank Clash rounds only count with the game server's signed result: tank-yard/logic.test.ts covers it.
+const games = Object.values(GAME_LOGIC).filter((g) => !BOT_GAMES.has(g.id) && g.id !== "tank-yard");
 
 describe("long sessions stay fast: games without a bot", () => {
   for (const logic of games) {

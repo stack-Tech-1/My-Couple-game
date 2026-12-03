@@ -45,6 +45,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.0",
+    "@cloudflare/workers-types": "^5.20261201.1",
     "@eslint/eslintrc": "^3.3.7",
     "@playwright/test": "^1.64.1",
     "@tailwindcss/postcss": "^4.3.3",
@@ -60,7 +61,8 @@
     "tailwindcss": "^4.3.3",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2",
-    "word-list": "^4.1.0"
+    "word-list": "^4.1.0",
+    "wrangler": "^4.170.0"
   },
   "overrides": {
     "postcss": "^8.5.23"

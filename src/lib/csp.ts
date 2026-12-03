@@ -10,8 +10,15 @@ const TURNSTILE = "https://challenges.cloudflare.com";
  * run, so a script smuggled into a page does nothing. Pages without one are built once and shared,
  * so they can't carry a per-visit nonce; those hold no private data, and still refuse other sites.
  */
-export function contentSecurityPolicy(opts: { nonce?: string; supabaseUrl?: string; dev?: boolean; plausible?: boolean }): string {
-  const { nonce, supabaseUrl, dev, plausible } = opts;
+export function contentSecurityPolicy(opts: { nonce?: string; supabaseUrl?: string; dev?: boolean; plausible?: boolean; tankUrl?: string }): string {
+  const { nonce, supabaseUrl, dev, plausible, tankUrl } = opts;
+  // Tank Clash's game server, for live matches.
+  let tank = "";
+  try {
+    tank = tankUrl ? ` ${new URL(tankUrl).origin}` : "";
+  } catch {
+    tank = "";
+  }
   const db = supabaseUrl ? new URL(supabaseUrl).origin : "";
   const stats = plausible ? " https://plausible.io" : "";
   const scripts = nonce ? `'self' 'nonce-${nonce}' '${THEME_BOOT_HASH}' 'strict-dynamic'` : `'self' 'unsafe-inline' ${TURNSTILE}${stats}`;
@@ -22,7 +29,7 @@ export function contentSecurityPolicy(opts: { nonce?: string; supabaseUrl?: stri
     `img-src 'self' data: blob: ${db}`,
     `media-src 'self' data: blob: ${db}`,
     "font-src 'self' data:",
-    `connect-src 'self' data: blob: ${db} ${db.replace(/^http/, "ws")} https://*.sentry.io ${TURNSTILE}${stats}${dev ? " ws:" : ""}`,
+    `connect-src 'self' data: blob: ${db} ${db.replace(/^http/, "ws")} https://*.sentry.io ${TURNSTILE}${stats}${tank}${dev ? " ws:" : ""}`,
     `frame-src ${TURNSTILE}`,
     "worker-src 'self' blob:",
     "manifest-src 'self'",

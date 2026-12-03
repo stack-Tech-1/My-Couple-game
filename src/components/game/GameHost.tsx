@@ -288,7 +288,7 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
       ) : null}
       <div className={cn("@container", meta.category !== "spicy" && "glass rounded-[28px] px-3 py-5 sm:px-6 sm:py-8")}>
       {/* A finished After Dark game leaves no card on the screen. */}
-      {spicy && session.status !== "active" ? null : <Component view={view} me={me} partner={partner} names={names} sendMove={sendMove} pending={pending} broadcast={broadcast} sound={sound} clock={clock} />}
+      {spicy && session.status !== "active" ? null : <Component view={view} me={me} partner={partner} names={names} sendMove={sendMove} pending={pending} broadcast={broadcast} sound={sound} clock={clock} sessionId={sessionId} soundOn={soundOn} />}
       </div>
 
       {session.status !== "active" ? <ResultSheet session={session} me={me} names={names} /> : null}

@@ -34,6 +34,7 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
     supabaseUrl: env?.NEXT_PUBLIC_SUPABASE_URL,
     dev: process.env.NODE_ENV === "development",
     plausible: process.env.NEXT_PUBLIC_ANALYTICS_PROVIDER === "plausible",
+    tankUrl: process.env.NEXT_PUBLIC_TANK_URL,
   });
   // Next reads the nonce from here and puts it on its own scripts.
   request.headers.set("Content-Security-Policy", csp);

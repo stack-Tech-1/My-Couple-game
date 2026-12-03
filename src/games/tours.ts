@@ -9,7 +9,7 @@ export type TourStep = { target?: string; title: string; body: string[] };
  * Games with a clock that runs from the start. Their tour is shown before the board opens (when you
  * start or join), so reading it never costs anyone time. Their steps have no targets.
  */
-export const TIMED_TOURS = new Set(["reflex-duel", "draw-guess", "this-or-that", "compliment-battle"]);
+export const TIMED_TOURS = new Set(["tank-yard", "reflex-duel", "draw-guess", "this-or-that", "compliment-battle"]);
 
 /** The four quiz games share a board, so they share a tour after their own first line. */
 const quiz = (what: string): TourStep[] => [
@@ -170,6 +170,11 @@ export const GAME_TOURS: Record<string, TourStep[]> = {
   "never-have-i": [
     { title: "Secret answers", body: ["A statement appears. You each tap “I have” or “I haven't” in secret.", "Then you both find out."] },
     { title: "Skip anything", body: ["Either of you can skip a card. No one sees why."] },
+  ],
+  "tank-yard": [
+    { title: "Drive and fire", body: ["Drag the left pad to drive. Your turret turns to the nearest tank it can see.", "Tap the right pad to fire, or drag it to aim a bounce. Let go to fire."] },
+    { title: "A round", body: ["Three hits and a tank is out. Shells bounce off containers twice.", "Last side rolling wins. If time runs out, most armour left wins."] },
+    { title: "Winning", body: ["First to three rounds wins the match.", "Against each other: just you two. Same side: you two against two computer tanks."] },
   ],
   "reflex-duel": [
     { title: "Wait for it", body: ["The screen stays dark for a few seconds.", "When it flashes, tap anywhere, as fast as you can."] },

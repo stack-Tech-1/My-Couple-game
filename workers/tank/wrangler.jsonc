@@ -1,0 +1,18 @@
+{
+  // Amah's Tank Clash game server. Deploy: npx wrangler deploy -c workers/tank/wrangler.jsonc
+  "name": "amah-tank",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "durable_objects": { "bindings": [{ "name": "MATCH", "class_name": "Match" }] },
+  // The free plan only has SQLite-backed Durable Objects.
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Match"] }],
+  "vars": { "ALLOWED_ORIGINS": "https://playamah.app,https://www.playamah.app,*.vercel.app" },
+  "observability": { "enabled": true },
+  "env": {
+    // Local runs (tests): any site may connect.
+    "dev": {
+      "vars": { "ALLOWED_ORIGINS": "", "ROUND_SECONDS": "8" },
+      "durable_objects": { "bindings": [{ "name": "MATCH", "class_name": "Match" }] }
+    }
+  }
+}

@@ -19,3 +19,9 @@ card-photos/
 # files built from them in public/games are committed.
 game images/
 game sounds/
+
+# Cloudflare worker secrets for local runs
+.dev.vars
+.wrangler/
+# Tank Clash game server secret (for pasting into Vercel)
+workers/tank/.prod-secret.txt

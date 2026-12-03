@@ -1,4 +1,5 @@
 import "server-only";
+import { readTankResult, tankServer, tankTicket } from "@/lib/tank/server";
 import { randomBytes } from "node:crypto";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { GAME_LOGIC } from "@/games/logic";
@@ -254,6 +255,8 @@ export async function submitMove(sessionId: string, rawMove: unknown): Promise<S
   const readSecret = () => admin.from("game_secrets").select("state").eq("session_id", sessionId).single();
   // Word games judge words on the server only; the dictionary never goes to the browser.
   const isWord = initial.game_id === "spell-am" ? await wordChecker() : undefined;
+  // Tank Clash: a round only counts with the game server's signature on its result.
+  const verified = initial.game_id === "tank-yard" ? ((await readTankResult(rawMove)) ?? undefined) : undefined;
 
   // Every move is judged against the latest state. If another move commits between our
   // read and our write, the version check in commit_game_move fails and we simply retry.
@@ -283,7 +286,7 @@ export async function submitMove(sessionId: string, rawMove: unknown): Promise<S
 
     let result;
     try {
-      result = runMove(logic, secret.state, rawMove, user.id, { now: Date.now(), ...(isWord ? { isWord } : {}) });
+      result = runMove(logic, secret.state, rawMove, user.id, { now: Date.now(), ...(isWord ? { isWord } : {}), ...(verified ? { verified } : {}) });
     } catch (e) {
       if (e instanceof MoveRejected) throw new ApiError(422, e.message);
       throw e;
@@ -336,6 +339,19 @@ export async function submitMove(sessionId: string, rawMove: unknown): Promise<S
   }
   throw new ApiError(409, "stale");
 }
+/** Tank Clash: a pass into the current round on the game server, for a player in this game. */
+export async function tankPass(sessionId: string): Promise<{ url: string; round: number }> {
+  const { user, session } = await loadOwnSession(sessionId);
+  if (session.game_id !== "tank-yard" || session.status !== "active") throw new ApiError(409, "This game is already over.");
+  if (!tankServer()) throw new ApiError(503, "The tank yard is closed for now. Try again later.");
+  await rateLimit(user.id, "tank_pass", 60, 600);
+  const { data } = await supabaseAdmin().from("profiles").select("id, display_name").in("id", [...session.players]);
+  const names = session.players.map((p) => ((data ?? []).find((r) => r.id === p)?.display_name as string | undefined) ?? "Player");
+  const pass = await tankTicket(sessionId, user.id, names);
+  if (!pass) throw new ApiError(409, "This game is already over.");
+  return pass;
+}
+
 /** Resigning hands the win to your partner. Co-op games just end as a loss for the team. */
 export async function resign(sessionId: string): Promise<SessionRow> {
   const { user, session } = await loadOwnSession(sessionId);

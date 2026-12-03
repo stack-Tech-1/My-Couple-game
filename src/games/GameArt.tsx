@@ -144,6 +144,17 @@ const art: Record<string, (a: string) => ReactNode> = {
       <path d="M36 86h88" {...S} strokeDasharray="2 6" />
     </>
   ),
+  "tank-yard": (a) => (
+    <>
+      <rect x="18" y="18" width="40" height="16" rx="2" {...S} />
+      <rect x="102" y="76" width="40" height="16" rx="2" {...S} />
+      <rect x="50" y="46" width="50" height="24" rx="5" {...S} fill={a} />
+      <path d="M52 42h46M52 74h46" {...S} strokeWidth={4} />
+      <circle cx="70" cy="58" r="9" {...S} fill="var(--bg-raised)" />
+      <path d="M78 58h34" {...S} strokeWidth={4} />
+      <path d="M118 52l8-6M120 60h10M118 66l8 6" {...S} />
+    </>
+  ),
   "reflex-duel": (a) => (
     <>
       <circle cx="80" cy="54" r="30" {...S} fill={a} />

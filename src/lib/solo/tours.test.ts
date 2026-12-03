@@ -6,7 +6,9 @@ import { SOLO_TOURS, soloTourFor } from "./tours";
 
 describe("solo tours", () => {
   const dir = path.join(__dirname, "../../components/solo");
-  const src = [...fs.readdirSync(path.join(dir, "games")).map((f) => fs.readFileSync(path.join(dir, "games", f), "utf8"))].join("\n");
+  const src = [...fs.readdirSync(path.join(dir, "games")).map((f) => fs.readFileSync(path.join(dir, "games", f), "utf8"))].join("\n") +
+    // Tank Clash draws its yard and pads with the shared arena.
+    fs.readFileSync(path.join(__dirname, "../../components/tank/TankArena.tsx"), "utf8");
 
   it("every Solo game has one", () => {
     for (const g of SOLO_GAMES) expect(soloTourFor(g.id), g.id).toBeDefined();
