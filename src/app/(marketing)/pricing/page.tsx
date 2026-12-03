@@ -4,6 +4,7 @@ import { Logo } from "@/design/Logo";
 import { BackButton } from "@/design/BackButton";
 import { Icon } from "@/design/icons";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import { CompanyLine } from "@/components/CompanyLine";
 import { GAMES } from "@/games/catalog";
 import { SOLO_GAMES } from "@/lib/solo/catalog";
 import { FREE_GAMES, FREE_LIMITS, FREE_PLAYS_PER_DAY, PLANS, PLUS_ONLY_SOLO, TRIAL_DAYS, naira, type PlanId } from "@/lib/plus/plans";
@@ -132,6 +133,7 @@ export default function Pricing() {
             Start free <Icon name="arrowRight" size={20} />
           </Link>
         </section>
+        <CompanyLine className="mt-16 border-t border-line pt-6" />
       </main>
     </div>
   );
