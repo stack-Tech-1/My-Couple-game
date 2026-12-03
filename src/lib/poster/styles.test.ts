@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { POSTER_STYLES, defaultStyle, filmTitle, fitSize, numberWord, posterSvg, type PosterData } from "./styles";
+import { POSTER_STYLES, defaultStyle, stylesFor, filmTitle, fitSize, numberWord, posterSvg, type PosterData } from "./styles";
 
 const base: PosterData = {
   people: [{ name: "Ada", motif: "bloom", hue: 12 }, { name: "Tobi", motif: "comet", hue: 200 }],
@@ -14,6 +14,17 @@ const base: PosterData = {
 };
 
 describe("share posters", () => {
+  it("offers Our place only with a room, and Game night only with a score between two", () => {
+    expect(stylesFor(base)).not.toContain("ourplace");
+    expect(stylesFor(base)).toContain("gamenight");
+    expect(stylesFor({ ...base, place: { have: ["sofa", "rug"], total: 26, level: 6 } })).toContain("ourplace");
+    expect(stylesFor({ ...base, rivalry: null })).not.toContain("gamenight");
+    const room = posterSvg("ourplace", { ...base, place: { have: ["sofa", "rug", "certificate"], total: 26, level: 6 } });
+    expect(room).toContain("asset:/place/sofa.webp");
+    expect(room).toContain("Level 6");
+    expect(posterSvg("gamenight", { ...base, gameId: "whot" })).toContain("asset:/games/boards/whot.webp");
+  });
+
   it("draws every style, for a couple, one person, and with a photo", () => {
     const solo: PosterData = { ...base, people: [base.people[0]!], level: null, headline: "New best: 2,400", rivalry: null };
     const photo: PosterData = { ...base, photo: "data:image/jpeg;base64,AAAA" };
@@ -24,8 +35,9 @@ describe("share posters", () => {
         expect(svg.endsWith("</svg>")).toBe(true);
         expect(svg.toLowerCase()).toContain("playamah.app");
       }
-    expect(posterSvg("studio", photo)).toContain("data:image/jpeg");
-    expect(posterSvg("studio", base)).not.toContain("<image");
+    expect(posterSvg("nollywood", photo)).toContain("data:image/jpeg");
+    // Every style is drawn on its own painted plate, fetched in as a picture.
+    for (const s of POSTER_STYLES) expect(posterSvg(s, base)).toContain(`asset:/posters/${s}.webp`);
   });
 
   it("escapes names, so a name can never break the picture or inject anything", () => {
@@ -39,9 +51,10 @@ describe("share posters", () => {
   });
 
   it("picks a sensible first style and shrinks long text to fit", () => {
-    expect(defaultStyle({ ...base, photo: "data:x" })).toBe("studio");
+    expect(defaultStyle({ ...base, photo: "data:x", rivalry: null })).toBe("nollywood");
     expect(defaultStyle(base)).toBe("nollywood");
-    expect(defaultStyle({ ...base, rivalry: null })).toBe("owambe");
+    expect(defaultStyle({ ...base, rivalry: null, place: { have: ["sofa"], total: 26, level: 6 } })).toBe("ourplace");
+    expect(defaultStyle({ ...base, rivalry: null })).toBe("cloth");
     expect(defaultStyle({ ...base, rivalry: null, people: [base.people[0]!] })).toBe("danfo");
     expect(fitSize("ADA", 220, 940, 0.78)).toBe(220);
     expect(fitSize("A VERY LONG NAME INDEED", 220, 940, 0.78)).toBeLessThan(60);

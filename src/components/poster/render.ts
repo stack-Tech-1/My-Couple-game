@@ -37,10 +37,34 @@ export function posterFonts(): Promise<string> {
   ).then((rules) => rules.join("")));
 }
 
-/** The SVG with its fonts, ready to show or draw. */
+/** Pictures the poster uses (its painted plate, the room, a board), fetched once each per visit. */
+const assets = new Map<string, Promise<string>>();
+function assetData(path: string): Promise<string> {
+  let p = assets.get(path);
+  if (!p) {
+    p = fetch(path)
+      .then(async (res) => {
+        if (!res.ok) return "";
+        const type = res.headers.get("content-type") ?? "image/webp";
+        return `data:${type};base64,${toBase64(await res.arrayBuffer())}`;
+      })
+      .catch(() => "");
+    assets.set(path, p);
+  }
+  return p;
+}
+
+/** The SVG with its fonts and pictures inside it, ready to show or draw. */
 export async function posterMarkup(style: PosterStyle, d: PosterData): Promise<string> {
   const css = await posterFonts();
-  return posterSvg(style, d).replace("<defs>", `<defs><style>${css}</style>`);
+  let svg = posterSvg(style, d).replace("<defs>", `<defs><style>${css}</style>`);
+  // An SVG drawn as a picture can't fetch anything, so every "asset:/path" goes in as data.
+  const paths = [...new Set([...svg.matchAll(/href="asset:([^"]+)"/g)].map((m) => m[1]!))];
+  const data = await Promise.all(paths.map((p) => assetData(p.replace(/&amp;/g, "&"))));
+  paths.forEach((p, i) => {
+    svg = svg.split(`href="asset:${p}"`).join(data[i] ? `href="${data[i]}"` : 'href=""');
+  });
+  return svg;
 }
 
 const loadImg = (src: string) =>

@@ -4,15 +4,15 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/design/Button";
 import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
-import { POSTER_STYLES, STYLE_NAMES, defaultStyle, type PosterData, type PosterStyle } from "@/lib/poster/styles";
+import { STYLE_NAMES, defaultStyle, stylesFor, type PosterData, type PosterStyle } from "@/lib/poster/styles";
 import { sharePoster } from "@/components/solo/poster";
 import { photoForPoster, posterMarkup, renderPoster } from "./render";
 
-const PHOTO_STYLES = new Set<PosterStyle>(["studio", "nollywood"]);
+const PHOTO_STYLES = new Set<PosterStyle>(["nollywood"]);
 
 /**
- * Pick a poster: four styles side by side to swipe through, an optional photo (Studio and
- * Nollywood), then share or save. Everything is drawn on the phone; a photo never leaves it.
+ * Pick a poster: the styles that suit it, side by side to swipe through, an optional photo (on
+ * the film poster), then share or save. Everything is drawn on the phone; a photo never leaves it.
  */
 export function PosterStudio({ data, shareText, link = "https://playamah.app", fileName = "amah", initial }: { data: PosterData; shareText: string; link?: string; fileName?: string; initial?: PosterStyle }) {
   const [photo, setPhoto] = useState<string | null>(null);
@@ -22,13 +22,14 @@ export function PosterStudio({ data, shareText, link = "https://playamah.app", f
   const rail = useRef<HTMLDivElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const full: PosterData = { ...data, photo };
+  const styles = stylesFor(data);
 
   // Previews: each style drawn as a picture the browser can show. Redrawn when the photo changes.
   useEffect(() => {
     let alive = true;
     const urls: string[] = [];
     void Promise.all(
-      POSTER_STYLES.map(async (s) => {
+      stylesFor(data).map(async (s) => {
         const svg = await posterMarkup(s, { ...data, photo: PHOTO_STYLES.has(s) ? photo : null });
         const url = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
         urls.push(url);
@@ -74,7 +75,7 @@ export function PosterStudio({ data, shareText, link = "https://playamah.app", f
     if (!file) return;
     try {
       setPhoto(await photoForPoster(file));
-      show("studio");
+      show("nollywood");
     } catch {
       toast.error("That photo didn't open.", "Try a different one.");
     }
@@ -112,7 +113,7 @@ export function PosterStudio({ data, shareText, link = "https://playamah.app", f
   return (
     <div className="flex flex-col gap-4">
       <div ref={rail} onScroll={onScroll} className="-mx-5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-[calc(50%-110px)] pb-1 [scrollbar-width:none]" role="listbox" aria-label="Poster styles">
-        {POSTER_STYLES.map((s) => (
+        {styles.map((s) => (
           <button
             key={s}
             type="button"
@@ -129,7 +130,7 @@ export function PosterStudio({ data, shareText, link = "https://playamah.app", f
         ))}
       </div>
       <div className="flex justify-center gap-1.5" role="group" aria-label="Choose a style">
-        {POSTER_STYLES.map((s) => (
+        {styles.map((s) => (
           <button key={s} type="button" onClick={() => show(s)} aria-pressed={style === s} className={cn("rounded-full px-3 py-1.5 text-[0.82rem] font-bold", style === s ? "bg-fg text-bg" : "text-muted hover:text-fg")}>
             {STYLE_NAMES[s]}
           </button>
@@ -141,7 +142,7 @@ export function PosterStudio({ data, shareText, link = "https://playamah.app", f
         <div className="flex items-center gap-3">
           <div className="min-w-0 flex-1">
             <p className="font-semibold">{photo ? "Your photo is on it" : "Add a photo of you"}</p>
-            <p className="text-[0.8rem] text-muted">{photo ? "Shows on Studio and Nollywood." : "For Studio and Nollywood."} It stays on this phone.</p>
+            <p className="text-[0.8rem] text-muted">{photo ? "Shows on the film poster." : "For the film poster."} It stays on this phone.</p>
           </div>
           {photo ? (
             <button type="button" className="text-[0.85rem] font-bold underline" onClick={() => setPhoto(null)}>

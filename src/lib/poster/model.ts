@@ -1,6 +1,7 @@
 import { gameMeta } from "@/games/catalog";
 import { badgesOf, levelOf, xpOf, type Stats } from "@/lib/progress/model";
 import type { PersonalStats } from "@/lib/stats/personal";
+import { PLACE_ITEMS, placeOf } from "@/lib/engage/place";
 
 export type PosterPerson = { name: string; motif: string; hue: number };
 
@@ -21,6 +22,10 @@ export type Poster = {
   bestStreak: number;
   winRate: number | null;
   topGame: string | null;
+  /** The id of the game they play most, for its board picture. */
+  topGameId?: string | null;
+  /** Couple rooms: what's in Our place. */
+  place?: { have: string[]; total: number } | null;
 };
 
 export function buildPoster(input: { me: PosterPerson; partner: PosterPerson | null; progress: Stats | null; score: [number, number] | null; personal: PersonalStats }): Poster {
@@ -42,6 +47,8 @@ export function buildPoster(input: { me: PosterPerson; partner: PosterPerson | n
     bestStreak: s.bestStreak,
     winRate: s.winRate === null ? null : Math.round(s.winRate * 100),
     topGame: top ? (gameMeta(top)?.name ?? null) : null,
+    topGameId: top ?? null,
+    place: progress && partner ? { have: placeOf(progress).have, total: PLACE_ITEMS.length } : null,
   };
 }
 
