@@ -6,12 +6,11 @@ import { confirmCharge, reverseCharge, subscriptionCreated, subscriptionStopped 
 export const dynamic = "force-dynamic";
 
 /**
- * Paystack tells us about payments here (set in the Paystack dashboard, Settings, API Keys &
- * Webhooks). Every request must carry Paystack's signature; anything else is ignored.
+ * Paystack tells us about payments here (set in the Paystack dashboard, Developers, Webhooks). Every request must carry Paystack's signature; anything else is ignored.
  */
 export async function POST(req: Request) {
   const raw = await req.text();
-  if (!validSignature(raw, req.headers.get("x-paystack-signature"))) {
+  if (!validSignature(raw, req.headers.get("x-paystack-signature"), req.headers.get("paystack-signature"))) {
     await health("paystack_webhook_rejected", false, "A request without a valid Paystack signature was ignored.");
     return new NextResponse("Bad signature", { status: 401 });
   }

@@ -24,6 +24,7 @@ export default async function AdminHealth() {
   const rows = data ?? [];
   const setup = [
     { name: "Paystack key", ok: paystackConfigured(), about: "PAYSTACK_SECRET_KEY in Vercel. Without it nobody can pay." },
+    { name: "Paystack webhook secret", ok: !!process.env.PAYSTACK_WEBHOOK_SECRET, about: "PAYSTACK_WEBHOOK_SECRET in Vercel (it starts whsec_). Lets Amah check that payment messages really come from Paystack." },
     { name: "Email sending", ok: emailConfigured(), about: "SMTP_USER and SMTP_PASS. Without them receipts and announcement emails don't go out." },
     { name: "Daily job secret", ok: !!process.env.CRON_SECRET, about: "CRON_SECRET in Vercel. Without it the daily job can't run." },
   ];

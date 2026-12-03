@@ -86,14 +86,39 @@ export const manageLink = (code: string) => call<{ link: string }>("GET", `/subs
 
 export const refund = (reference: string) => call<unknown>("POST", "/refund", { transaction: reference });
 
-/** Paystack signs every webhook with HMAC-SHA512 of the raw body, keyed with the secret key. */
-export function validSignature(rawBody: string, signature: string | null): boolean {
-  const key = paystackKey();
-  if (!key || !signature) return false;
-  const expected = createHmac("sha512", key).update(rawBody).digest("hex");
-  const a = Buffer.from(expected, "utf8");
-  const b = Buffer.from(signature, "utf8");
+const same = (x: string, y: string) => {
+  const a = Buffer.from(x, "utf8");
+  const b = Buffer.from(y, "utf8");
   return a.length === b.length && timingSafeEqual(a, b);
+};
+
+/**
+ * Is this webhook really from Paystack? Two ways, either is enough:
+ * - Paystack-Signature (the current way): "t=<unix seconds>,v1=<key id>:<hex>[,v1=...]", each v1 an
+ *   HMAC-SHA512 of "<t>.<raw body>" keyed with the webhook signing secret (whsec_..., Vercel's
+ *   PAYSTACK_WEBHOOK_SECRET). More than one v1 while a secret is being rotated; any may match.
+ *   Older than five minutes is refused, so a captured message can't be replayed.
+ * - x-paystack-signature (the old way, still sent while the account has a secret key): HMAC-SHA512
+ *   of the raw body keyed with the secret key.
+ */
+export function validSignature(rawBody: string, legacy: string | null, current: string | null = null, nowMs = Date.now()): boolean {
+  const whsec = process.env.PAYSTACK_WEBHOOK_SECRET;
+  if (current && whsec) {
+    const parts = current.split(",").map((p) => p.trim());
+    const t = parts.find((p) => p.startsWith("t="))?.slice(2);
+    const sigs = parts.filter((p) => p.startsWith("v1=")).map((p) => {
+      const v = p.slice(3);
+      const colon = v.indexOf(":");
+      return colon >= 0 ? v.slice(colon + 1) : v;
+    });
+    if (t && /^\d+$/.test(t) && Math.abs(nowMs / 1000 - Number(t)) <= 300) {
+      const expected = createHmac("sha512", whsec).update(`${t}.${rawBody}`).digest("hex");
+      if (sigs.some((s) => same(expected, s))) return true;
+    }
+  }
+  const key = paystackKey();
+  if (key && legacy) return same(createHmac("sha512", key).update(rawBody).digest("hex"), legacy);
+  return false;
 }
 
 export const planCodeOf = (c: PaystackCharge): string | null =>
