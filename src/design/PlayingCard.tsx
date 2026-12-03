@@ -77,20 +77,14 @@ export function PlayingCard({
   );
 }
 
-/** Default back: wine field, brass lattice, a small knot in the middle. */
+/**
+ * The back of every card: wine red with fine gold line-work and the infinity mark, painted
+ * (scripts/art/build-posters.mjs → /games/cards/back.webp). Cropped a little, so the card's own
+ * rounded edge frames it.
+ */
 export function CardBack() {
   return (
-    <svg viewBox="0 0 88 125" className="h-full w-full" preserveAspectRatio="xMidYMid slice" aria-hidden>
-      <rect width="88" height="125" fill="#5b1a2b" />
-      <defs>
-        <pattern id="lattice" width="11" height="11" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <path d="M0 5.5h11M5.5 0v11" stroke="#b8893b" strokeOpacity=".35" strokeWidth=".8" />
-        </pattern>
-      </defs>
-      <rect x="6" y="6" width="76" height="113" rx="5" fill="url(#lattice)" stroke="#b8893b" strokeWidth="1.2" />
-      <g transform="translate(44 62.5)" fill="none" stroke="#e9c98a" strokeWidth="1.6" strokeLinecap="round">
-        <path d="M-10-6c8 0 8 12 16 12M-10 6c8 0 8-12 16-12M-10-6a6 6 0 0 0 0 12M6-6a6 6 0 0 1 0 12" />
-      </g>
-    </svg>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src="/games/cards/back.webp" alt="" aria-hidden draggable={false} className="h-full w-full scale-[1.06] object-cover" />
   );
 }

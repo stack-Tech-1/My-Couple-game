@@ -37,19 +37,33 @@ const HOME_COL: Pt[][] = [
 ];
 const HOME_SPOT: Pt[] = [[6.15, 7], [7, 6.15], [7.85, 7], [7, 7.85]];
 const YARD_AT: Pt[] = [[0, 0], [9, 0], [9, 9], [0, 9]];
-const YARD_SPOTS: Pt[][] = YARD_AT.map(([c, r]) => [[c + 1.5, r + 1.5], [c + 3.5, r + 1.5], [c + 1.5, r + 3.5], [c + 3.5, r + 3.5]]);
+/** Token spots in each yard: on the gold rings painted on the board (measured from the picture). */
+const YARD_SPOTS: Pt[][] = [
+  [[1.83, 1.83], [3.25, 1.83], [1.83, 3.27], [3.25, 3.27]],
+  [[10.7, 1.83], [12.13, 1.83], [10.7, 3.27], [12.13, 3.27]],
+  [[10.94, 10.94], [12.4, 10.94], [10.94, 12.4], [12.4, 12.4]],
+  [[1.54, 10.9], [2.97, 10.9], [1.54, 12.35], [2.97, 12.35]],
+];
+/**
+ * The painted luxe board (scripts/art/build-posters.mjs → /games/ludo/luxe-board.webp). Its 15 × 15
+ * grid area runs from 4% to 96% of the picture, so the picture is placed to line that up with ours.
+ */
+const ART_SCALE = (15 * 40) / 0.92;
+const ART_AT = -0.04 * ART_SCALE;
 
-/** Colour 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left. Two players use 0 and 2. */
+/** Colour 0 top-left, 1 top-right, 2 bottom-right, 3 bottom-left, as painted on the board. Two players use 0 and 2. */
 const COLORS = [
-  { fill: "#e8563a", rim: "#a8361f", light: "#f7b29f", pale: "#fbe3d9", name: "ember" },
-  { fill: "#2f8a62", rim: "#1b5a3e", light: "#9bd2b5", pale: "#dff1e6", name: "sage" },
-  { fill: "#6a1f33", rim: "#3a0e1b", light: "#c58a9a", pale: "#f1dde2", name: "wine" },
-  { fill: "#d99a1e", rim: "#94650c", light: "#f2cf7d", pale: "#fbeccb", name: "brass" },
+  { fill: "#d9a92e", rim: "#8a5f12", light: "#f5d77a", pale: "#fbeccb", name: "gold" },
+  { fill: "#1e8a52", rim: "#0e5a33", light: "#7fd7a4", pale: "#dff1e6", name: "green" },
+  { fill: "#b8233b", rim: "#6e0c1a", light: "#f0798a", pale: "#f6dde2", name: "red" },
+  { fill: "#2456a8", rim: "#163a7a", light: "#7fa6ec", pale: "#dde7f8", name: "blue" },
 ] as const;
 
 // The board is a painted wooden object, so it looks the same in light and dark mode.
-const SQ = "#fbf4e6";
-const SQ_EDGE = "#e4d3b6";
+const SQ = "#f6efdc";
+const SQ_EDGE = "#b08a3c";
+/** The board's dark ground, under the paths. */
+const NIGHT = "#100d18";
 const BRASS = "#d9a33a";
 const STAR = "m0-20 5.9 12 13.1 1.9-9.5 9.3 2.2 13.1L0 10.1l-11.7 6.2 2.2-13.1L-19-6.1-5.9-8z";
 /** Which way the track runs from each colour's start square. */
@@ -191,7 +205,7 @@ export function LudoBoard({ view, me, names, sendMove, pending, sound }: GamePro
         ))}
       </div>
 
-      <svg data-tour="ludo-board" viewBox={`-20 -20 ${15 * S + 40} ${15 * S + 40}`} className="w-full touch-manipulation select-none" style={{ filter: "drop-shadow(0 8px 14px rgba(60,30,10,.28))" }} role="group" aria-label={`Ludo board. ${status}`}>
+      <svg data-tour="ludo-board" viewBox={`${ART_AT} ${ART_AT} ${ART_SCALE} ${ART_SCALE}`} className="w-full touch-manipulation select-none" style={{ filter: "drop-shadow(0 10px 18px rgba(10,6,20,.45))", borderRadius: 10 }} role="group" aria-label={`Ludo board. ${status}`}>
         <defs>
           <linearGradient id={`${uid}wood`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0" stopColor="#8a5530" />
@@ -213,25 +227,15 @@ export function LudoBoard({ view, me, names, sendMove, pending, sound }: GamePro
             </pattern>
           ))}
         </defs>
-        {/* wooden frame */}
-        <rect x={-18} y={-18} width={15 * S + 36} height={15 * S + 36} rx={26} fill={`url(#${uid}wood)`} />
-        <rect x={-18} y={-18} width={15 * S + 36} height={15 * S + 36} rx={26} fill={`url(#${uid}grain)`} />
-        <rect x={-4} y={-4} width={15 * S + 8} height={15 * S + 8} rx={10} fill={SQ} stroke="rgba(0,0,0,.35)" strokeWidth={2} />
-        {/* yards: an ankara print, a sunk nest, four token spots; yards nobody uses are faded */}
-        {YARD_AT.map(([c, r], colour) => {
-          const col = COLORS[colour]!;
-          return (
-            <g key={`${c}${r}`} opacity={inPlay.has(colour) ? 1 : 0.28}>
-              <rect x={c * S + 3} y={r * S + 3} width={6 * S - 6} height={6 * S - 6} rx={12} fill={`url(#${uid}print${colour})`} stroke={col.rim} strokeWidth={3} />
-              <rect x={c * S + S - 4} y={r * S + S - 4} width={4 * S + 8} height={4 * S + 8} rx={18} fill={col.rim} opacity={0.35} />
-              <rect x={c * S + S} y={r * S + S} width={4 * S} height={4 * S} rx={16} fill={SQ} stroke={col.rim} strokeWidth={2.5} />
-              {YARD_SPOTS[colour]!.map((pt, i) => {
-                const [x, y] = center(pt);
-                return <circle key={i} cx={x} cy={y} r={16} fill={col.pale} stroke={col.light} strokeWidth={2} />;
-              })}
-            </g>
-          );
-        })}
+        {/* The painted board: frame, filigree, the four yards with their rings, and the centre. */}
+        <image href="/games/ludo/luxe-board.webp" x={ART_AT} y={ART_AT} width={ART_SCALE} height={ART_SCALE} preserveAspectRatio="none" />
+        {/* Yards nobody is using fade back. */}
+        {YARD_AT.map(([c, r], colour) => (inPlay.has(colour) ? null : <rect key={`${c}${r}`} x={c * S} y={r * S} width={6 * S} height={6 * S} fill={NIGHT} opacity={0.62} />))}
+        {/* The paths' dark ground, covering the picture's own (it isn't real Ludo). */}
+        <rect x={6 * S - 8} y={ART_AT} width={3 * S + 16} height={6 * S - ART_AT} fill={NIGHT} />
+        <rect x={6 * S - 8} y={9 * S} width={3 * S + 16} height={6 * S - ART_AT} fill={NIGHT} />
+        <rect x={ART_AT} y={6 * S - 8} width={6 * S - ART_AT} height={3 * S + 16} fill={NIGHT} />
+        <rect x={9 * S} y={6 * S - 8} width={6 * S - ART_AT} height={3 * S + 16} fill={NIGHT} />
         {/* track */}
         {TRACK.map(([c, r], i) => {
           const startColour = [0, 1, 2, 3].find((k) => inPlay.has(k) && colourStart(k) === i) ?? null;
@@ -239,7 +243,6 @@ export function LudoBoard({ view, me, names, sendMove, pending, sound }: GamePro
           return (
             <g key={i}>
               <rect x={c * S + 1.5} y={r * S + 1.5} width={S - 3} height={S - 3} rx={5} fill={own ? own.fill : SQ} stroke={own ? own.rim : SQ_EDGE} strokeWidth={1.5} />
-              <rect x={c * S + 3} y={r * S + S - 6} width={S - 6} height={3} rx={1.5} fill="rgba(0,0,0,.05)" />
               {startColour !== null ? (
                 <path transform={`translate(${c * S + S / 2} ${r * S + S / 2}) rotate(${ARROW_TURN[startColour]})`} d="M-8 -6 L4 0 L-8 6 M-2 -6 L10 0 L-2 6" fill="none" stroke="#fff6e8" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
               ) : SAFE.has(i) ? (
@@ -251,22 +254,16 @@ export function LudoBoard({ view, me, names, sendMove, pending, sound }: GamePro
         {/* home columns, light to full colour */}
         {HOME_COL.map((col, colour) =>
           inPlay.has(colour)
-            ? col.map(([c, r], i) => <rect key={`${colour}-${i}`} x={c * S + 1.5} y={r * S + 1.5} width={S - 3} height={S - 3} rx={5} fill={COLORS[colour]!.fill} opacity={0.35 + i * 0.16} stroke={COLORS[colour]!.rim} strokeWidth={1.5} />)
-            : null,
+            ? col.map(([c, r], i) => <rect key={`${colour}-${i}`} x={c * S + 1.5} y={r * S + 1.5} width={S - 3} height={S - 3} rx={5} fill={COLORS[colour]!.fill} stroke={SQ_EDGE} strokeWidth={1.5} />)
+            : col.map(([c, r], i) => <rect key={`${colour}-${i}`} x={c * S + 1.5} y={r * S + 1.5} width={S - 3} height={S - 3} rx={5} fill={SQ} stroke={SQ_EDGE} strokeWidth={1.5} />),
         )}
-        {/* centre: a carved pinwheel with a brass medallion */}
-        <g>
-          {[
-            `M${6 * S} ${6 * S}L${7.5 * S} ${7.5 * S}L${6 * S} ${9 * S}Z`,
-            `M${6 * S} ${6 * S}L${7.5 * S} ${7.5 * S}L${9 * S} ${6 * S}Z`,
-            `M${9 * S} ${6 * S}L${7.5 * S} ${7.5 * S}L${9 * S} ${9 * S}Z`,
-            `M${6 * S} ${9 * S}L${7.5 * S} ${7.5 * S}L${9 * S} ${9 * S}Z`,
-          ].map((d, colour) => (
-            <path key={colour} d={d} fill={inPlay.has(colour) ? `url(#${uid}dome${colour})` : SQ_EDGE} stroke="#5a3216" strokeWidth={2} />
-          ))}
-          <circle cx={7.5 * S} cy={7.5 * S} r={25} fill={`url(#${uid}wood)`} stroke={BRASS} strokeWidth={3} />
-          <path transform={`translate(${7.5 * S} ${7.5 * S}) scale(.62)`} d={STAR} fill={BRASS} />
-        </g>
+        {/* The centre is the painted one; a colour nobody plays dims. */}
+        {[
+          `M${6 * S} ${6 * S}L${7.5 * S} ${7.5 * S}L${6 * S} ${9 * S}Z`,
+          `M${6 * S} ${6 * S}L${7.5 * S} ${7.5 * S}L${9 * S} ${6 * S}Z`,
+          `M${9 * S} ${6 * S}L${7.5 * S} ${7.5 * S}L${9 * S} ${9 * S}Z`,
+          `M${6 * S} ${9 * S}L${7.5 * S} ${7.5 * S}L${9 * S} ${9 * S}Z`,
+        ].map((d, colour) => (inPlay.has(colour) ? null : <path key={colour} d={d} fill={NIGHT} opacity={0.55} />))}
 
         {/* tokens */}
         {view.players.map((p, seat) =>
