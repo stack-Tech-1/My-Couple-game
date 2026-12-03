@@ -65,8 +65,18 @@ export async function sendTestEmail(announcementId: string, to: Recipient): Prom
   }
 }
 
-/** Email an announcement to everyone who hasn't opted out. Returns how many were sent. */
-export async function emailEveryone(announcementId: string): Promise<{ sent: number; failed: number }> {
+/**
+ * How many emails one press sends. The email provider's free plan allows 100 a day, and sign-in
+ * emails need some of those, so a big list goes out a batch a day ("Email the next batch").
+ */
+export const EMAIL_BATCH = 80;
+
+/**
+ * Email an announcement to the next batch of people who haven't opted out, oldest accounts first,
+ * starting after the `from` people already emailed. Stops at the first refusal (the day's limit),
+ * so the rest can go tomorrow. Returns how many were sent and how many are still to go.
+ */
+export async function emailEveryone(announcementId: string, from = 0): Promise<{ sent: number; failed: number; left: number }> {
   const admin = supabaseAdmin();
   const a = await loadAnnouncement(announcementId);
   if (!a) throw new Error("That announcement is gone.");
@@ -76,21 +86,23 @@ export async function emailEveryone(announcementId: string): Promise<{ sent: num
   const { data: row } = await admin.from("announcements").select("audience").eq("id", announcementId).maybeSingle();
   const all = (data ?? []) as Recipient[];
   const keep = await inAudience(all.map((p) => p.id), ((row?.audience as Audience | undefined) ?? "all"));
-  const people = all.filter((p) => keep.has(p.id));
+  const everyone = all.filter((p) => keep.has(p.id));
+  const people = everyone.slice(from, from + EMAIL_BATCH);
 
   const t = transport();
-  let sent = 0;
-  let failed = 0;
+  const ok: boolean[] = [];
   let next = 0;
-  // Three at a time over the pooled connections.
+  let stop = false;
+  // Three at a time over the pooled connections; the first refusal stops the batch.
   const worker = async () => {
-    while (next < people.length) {
-      const r = people[next++]!;
+    while (!stop && next < people.length) {
+      const i = next++;
       try {
-        await t.sendMail(message(a, r));
-        sent++;
+        await t.sendMail(message(a, people[i]!));
+        ok[i] = true;
       } catch {
-        failed++;
+        ok[i] = false;
+        stop = true;
       }
     }
   };
@@ -99,8 +111,12 @@ export async function emailEveryone(announcementId: string): Promise<{ sent: num
   } finally {
     t.close();
   }
-  await admin.from("announcements").update({ emailed_at: new Date().toISOString(), emailed_count: sent }).eq("id", announcementId);
-  return { sent, failed };
+  // Carry on next time from the first one that didn't go (a couple may get it twice; nobody is missed).
+  const firstMiss = people.findIndex((_, i) => ok[i] !== true);
+  const sent = firstMiss === -1 ? people.length : firstMiss;
+  const failed = ok.filter((x) => x === false).length;
+  await admin.from("announcements").update({ emailed_at: new Date().toISOString(), emailed_count: from + sent }).eq("id", announcementId);
+  return { sent, failed, left: Math.max(0, everyone.length - from - sent) };
 }
 
 export async function recipientCount(): Promise<number> {

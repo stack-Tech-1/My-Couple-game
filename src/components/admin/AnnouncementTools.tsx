@@ -6,7 +6,7 @@ import { Button } from "@/design/Button";
 import { TextArea, TextField } from "@/design/Field";
 import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
-import { createAnnouncement, emailAnnouncement, endAnnouncement, sendAnnouncementTest } from "@/lib/admin/actions";
+import { createAnnouncement, emailAnnouncement, emailAnnouncementMore, endAnnouncement, sendAnnouncementTest } from "@/lib/admin/actions";
 import { Modal } from "@/design/Modal";
 import type { AdminAnnouncement } from "@/lib/admin/server";
 import { AnnouncementBar, type Announcement } from "@/components/room/AnnouncementBar";
@@ -53,8 +53,17 @@ export function AnnouncementTools({ items, emailReady, recipients }: { items: Ad
     setSending(false);
     setConfirmEmail(null);
     if (!res.ok) return void toast.error(res.error);
-    toast.success(`Emailed to ${res.data.sent.toLocaleString()}.`, res.data.failed ? `${res.data.failed} couldn't be delivered.` : undefined);
+    toast.success(`Emailed to ${res.data.sent.toLocaleString()}.`, res.data.left ? `${res.data.left.toLocaleString()} still to go. Send the next batch tomorrow.` : undefined);
     router.refresh();
+  }
+
+  function emailMore(id: string) {
+    start(async () => {
+      const res = await emailAnnouncementMore(id);
+      if (!res.ok) return void toast.error(res.error);
+      toast.success(`Emailed ${res.data.sent.toLocaleString()} more.`, res.data.left ? `${res.data.left.toLocaleString()} still to go. Send the next batch tomorrow.` : "Everyone has it now.");
+      router.refresh();
+    });
   }
 
   function test(id: string) {
@@ -197,6 +206,13 @@ export function AnnouncementTools({ items, emailReady, recipients }: { items: Ad
                         </Button>
                       </div>
                     ) : null}
+                    {emailReady && a.emailed_at && a.emailed_count < recipients ? (
+                      <div className="mt-2">
+                        <Button variant="ghost" size="sm" icon="mail" onClick={() => emailMore(a.id)} disabled={pending}>
+                          Email the next batch
+                        </Button>
+                      </div>
+                    ) : null}
                   </div>
                   {s.live || s.label === "Scheduled" ? (
                     <Button variant="outline" size="sm" onClick={() => end(a.id)} disabled={pending}>
@@ -216,7 +232,7 @@ export function AnnouncementTools({ items, emailReady, recipients }: { items: Ad
         open={!!confirmEmail}
         onClose={() => !sending && setConfirmEmail(null)}
         title="Email everyone?"
-        description={`"${confirmEmail?.title ?? ""}" goes to ${people}. Each email has an unsubscribe link. This can't be undone, and each announcement can only be emailed once.`}
+        description={`"${confirmEmail?.title ?? ""}" goes to ${people}, up to 80 at a time (the email service allows 100 a day, and sign-in emails need some). Then press Email the next batch each day until everyone has it. Each email has an unsubscribe link. This can't be undone.`}
       >
         <div className="flex flex-wrap justify-end gap-3">
           <Button variant="ghost" onClick={() => confirmEmail && test(confirmEmail.id)} disabled={sending || pending}>

@@ -201,7 +201,7 @@ export async function sendAnnouncementTest(id: unknown): Promise<ActionResult<{ 
 }
 
 /** Email an announcement to everyone who hasn't opted out. Once per announcement. */
-export async function emailAnnouncement(id: unknown): Promise<ActionResult<{ sent: number; failed: number }>> {
+export async function emailAnnouncement(id: unknown): Promise<ActionResult<{ sent: number; failed: number; left: number }>> {
   try {
     const me = await guard();
     if (!emailConfigured()) return { ok: false, error: NOT_SET_UP };
@@ -212,7 +212,7 @@ export async function emailAnnouncement(id: unknown): Promise<ActionResult<{ sen
     if (!claimed?.length) return { ok: false, error: "That one has already been emailed." };
     // If nothing went out (bad password, server down), release the claim so it can be retried.
     const release = () => admin.from("announcements").update({ emailed_at: null, emailed_count: 0 }).eq("id", aid);
-    let result: { sent: number; failed: number };
+    let result: { sent: number; failed: number; left: number };
     try {
       result = await emailEveryone(aid);
     } catch (e) {
@@ -224,6 +224,28 @@ export async function emailAnnouncement(id: unknown): Promise<ActionResult<{ sen
       return { ok: false, error: "No emails could be sent. Check SMTP_USER and SMTP_PASS (a Gmail app password, not your normal password)." };
     }
     await audit(me, "announcement.email", aid, result);
+    revalidatePath("/admin/announcements");
+    return { ok: true, data: result };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
+/** The next batch of an announcement email, carrying on after the people already emailed. */
+export async function emailAnnouncementMore(id: unknown): Promise<ActionResult<{ sent: number; failed: number; left: number }>> {
+  try {
+    const me = await guard();
+    if (!emailConfigured()) return { ok: false, error: NOT_SET_UP };
+    const aid = z.uuid().parse(id);
+    const admin = supabaseAdmin();
+    const { data: row } = await admin.from("announcements").select("emailed_at, emailed_count").eq("id", aid).maybeSingle();
+    if (!row?.emailed_at) return { ok: false, error: "Email it to everyone first." };
+    // Claim this batch, so a double click can't send it twice.
+    const { data: claimed } = await admin.from("announcements").update({ emailed_at: new Date().toISOString() }).eq("id", aid).eq("emailed_at", row.emailed_at).select("id");
+    if (!claimed?.length) return { ok: false, error: "A batch is already going out." };
+    const result = await emailEveryone(aid, Number(row.emailed_count) || 0);
+    if (!result.sent && result.failed) return { ok: false, error: "No emails could be sent. The daily limit is probably used up; try again tomorrow." };
+    await audit(me, "announcement.email_more", aid, result);
     revalidatePath("/admin/announcements");
     return { ok: true, data: result };
   } catch (e) {
