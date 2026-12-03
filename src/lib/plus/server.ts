@@ -6,7 +6,8 @@ import { notify } from "@/lib/push/server";
 import { renderReceipt } from "@/lib/email/receipt";
 import { sendTransactional } from "@/lib/email/send";
 import { PLANS, STAFF_UNTIL, isGroupPlan, naira, type PlanId, type Period, type PlusInfo } from "./plans";
-import { createPlan, planCodeOf, type PaystackCharge } from "./paystack";
+import { createPlan, createSubscription, planCodeOf, type PaystackCharge } from "./paystack";
+import { health } from "@/lib/admin/audit";
 export { emailKey } from "./emailKey";
 
 export type Purchase = {
@@ -200,8 +201,42 @@ export async function confirmCharge(c: PaystackCharge): Promise<Purchase | null>
   const { data, error } = await admin.rpc("plus_fulfil", { p_reference: c.reference, p_amount: c.amount, p_info: info(c) });
   if (error) throw new Error(`plus_fulfil: ${error.message}`);
   const paid = data as Purchase;
-  if (paid.status === "paid") await afterPaid(paid);
+  if (paid.status === "paid") {
+    if (paid.method === "card" && !paid.renews_from && paid.paystack_plan) await setUpRenewal(paid, c);
+    await afterPaid(paid);
+  }
   return paid;
+}
+
+/**
+ * A first card payment: start the Paystack subscription on the day this Plus runs out, so a trial
+ * or Plus already running isn't charged for twice and Paystack's date matches the one in Amah.
+ * Runs once per purchase (the purchase is claimed first). A card Paystack says can't be charged
+ * again just won't renew, and Amah says so.
+ */
+async function setUpRenewal(p: Purchase, c: PaystackCharge) {
+  const auth = c.authorization;
+  const customer = c.customer?.customer_code ?? p.paystack_customer;
+  if (!auth?.authorization_code || !customer || !p.paystack_plan) return;
+  const admin = supabaseAdmin();
+  const { data: claimed } = await admin.from("plus_purchases").update({ paystack_subscription: "setting-up" }).eq("id", p.id).is("paystack_subscription", null).select("id");
+  if (!claimed?.length) return;
+  const stop = async (why: string) => {
+    await admin.from("plus_purchases").update({ paystack_subscription: null, cancelled_at: new Date().toISOString() }).eq("id", p.id);
+    await health("paystack_renewal", false, why);
+  };
+  if (auth.reusable === false) return stop(`${p.reference}: this card can't be charged again, so it won't renew.`);
+  const { data: seats } = await admin.from("plus_seats").select("user_id, ends_at").eq("purchase_id", p.id).is("revoked_at", null);
+  const ends = (seats ?? []).filter((s) => s.user_id === p.payer_id).map((s) => s.ends_at as string);
+  const until = ends[0] ?? (seats ?? []).map((s) => s.ends_at as string).sort().at(-1);
+  if (!until) return stop(`${p.reference}: no seat to renew.`);
+  try {
+    const sub = await createSubscription(customer, p.paystack_plan, auth.authorization_code, new Date(until).toISOString());
+    await admin.from("plus_purchases").update({ paystack_subscription: sub.subscription_code }).eq("id", p.id);
+    await health("paystack_renewal", true, `${p.reference}: renews from ${until.slice(0, 10)}`);
+  } catch (e) {
+    await stop(`${p.reference}: Paystack wouldn't set up the renewal (${e instanceof Error ? e.message : "error"}).`);
+  }
 }
 
 /** Receipt and "you've got Plus" notifications. Runs once per purchase. */

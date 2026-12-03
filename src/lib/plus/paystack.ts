@@ -65,7 +65,7 @@ export type PaystackCharge = {
   amount: number;
   currency: string;
   channel?: string;
-  authorization?: { last4?: string; brand?: string; card_type?: string } | null;
+  authorization?: { last4?: string; brand?: string; card_type?: string; authorization_code?: string; reusable?: boolean } | null;
   customer?: { customer_code?: string; email?: string } | null;
   plan?: { plan_code?: string } | string | null;
   plan_object?: { plan_code?: string } | null;
@@ -76,6 +76,13 @@ export const verify = (reference: string) => call<PaystackCharge>("GET", `/trans
 
 export const createPlan = (name: string, interval: "monthly" | "annually", amountKobo: number) =>
   call<{ plan_code: string }>("POST", "/plan", { name, interval, amount: amountKobo, currency: "NGN" });
+
+/**
+ * A card subscription whose first charge is on `startDate` (the day the Plus already paid for runs
+ * out), using the card from the first payment.
+ */
+export const createSubscription = (customer: string, plan: string, authorization: string, startDate: string) =>
+  call<{ subscription_code: string; email_token?: string }>("POST", "/subscription", { customer, plan, authorization, start_date: startDate });
 
 export const fetchSubscription = (code: string) => call<{ subscription_code: string; email_token: string; status: string }>("GET", `/subscription/${encodeURIComponent(code)}`);
 

@@ -89,7 +89,8 @@ export async function startCheckout(raw: unknown): Promise<ActionResult<{ url: s
       amountKobo: price * 100,
       reference,
       callbackUrl: `${site}/room/plus/return`,
-      plan: code,
+      // No plan here: Paystack would start the renewals from today. Once this payment is in, the
+      // subscription is set up to start when the Plus it bought runs out (setUpRenewal).
       channels: method === "card" ? ["card"] : ["card", "bank_transfer", "ussd", "bank"],
       metadata: { purchase: reference, plan, period: input.period, room_id: bundle?.room.id ?? null, cancel_action: bundle ? `${site}/room/${bundle.room.id}/settings/plus` : `${site}/solo/plus` },
     });
