@@ -18,7 +18,8 @@ const LIST = "src/games/boards.ts";
 /** id → [left, top, width, height] */
 const CROPS = {
   ayo: [30, 330, 716, 400],
-  chess: [30, 239, 710, 532],
+  // Redrawn mid-game by build-chess.mjs: run that after this.
+  chess: [30, 380, 710, 532],
   "connect-four": [36, 272, 704, 528],
   draughts: [30, 300, 710, 532],
   ludo: [36, 150, 704, 528],

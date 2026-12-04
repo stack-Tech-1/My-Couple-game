@@ -66,8 +66,10 @@ export function Sandbox({ gameId }: { gameId: string }) {
   const outcome = logic.isOver(state);
 
   // ?auto=1: bots play both seats nonstop, starting a new game when one ends. For long-session
-  // soak tests in a real browser: window.__soak counts moves and games.
+  // soak tests in a real browser: window.__soak counts moves and games. ?pace=900 slows the moves
+  // down (milliseconds between them), for recording gameplay.
   const auto = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("auto") === "1" && (BOT_BASES as readonly string[]).includes(gameId);
+  const pace = (typeof window !== "undefined" && Number(new URLSearchParams(window.location.search).get("pace"))) || 120;
   useEffect(() => {
     if (!auto) return;
     const w = window as unknown as { __soak?: { moves: number; games: number } };
@@ -91,7 +93,7 @@ export function Sandbox({ gameId }: { gameId: string }) {
           return;
         }
       }
-    }, 120);
+    }, pace);
     return () => clearTimeout(t);
   });
 

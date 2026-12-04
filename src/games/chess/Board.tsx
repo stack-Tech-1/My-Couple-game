@@ -5,6 +5,7 @@ import { Button } from "@/design/Button";
 import type { GameProps } from "@/games/_engine/types";
 import { cn } from "@/lib/cn";
 import type { ChessMove, ChessView, EndReason, Piece, Promo } from "./logic";
+import { CHESS_GRID, PIECE_HEIGHT } from "./art";
 
 const FILES = "abcdefgh";
 const squareAt = (i: number) => `${FILES[i % 8]}${8 - Math.floor(i / 8)}`;
@@ -85,19 +86,23 @@ export function ChessBoard({ view, me, names, sendMove, pending, sound }: GamePr
         <Side name={partnerName} color={theirColor} active={!view.winner && !myTurn} took={view.captured[view.myColor]} lost={view.captured[theirColor]} />
       </div>
 
-      <div className="relative w-full">
+      {/* The painted board (scripts/art/build-chess.mjs); the 8×8 grid sits on its squares. */}
+      <div
+        className="relative aspect-square w-full overflow-hidden rounded-[18px] bg-[#0f2e33] bg-cover shadow-[0_20px_40px_-24px_rgba(28,20,22,.85)]"
+        style={{ backgroundImage: "url(/games/chess/board.webp)", padding: `${CHESS_GRID.inset * 100}%` }}
+      >
+      <div className="relative h-full w-full">
       <div
         role="grid"
         aria-label={`Chess board, you play ${view.myColor === "w" ? "white" : "black"}. ${status}`}
         data-tour="chess-board"
-        className="grid w-full grid-cols-8 overflow-hidden rounded-[14px] border-[2px] border-[#2a0b14] shadow-[0_20px_40px_-28px_rgba(28,20,22,.8)]"
+        className="grid h-full w-full grid-cols-8"
       >
         {Array.from({ length: 8 }, (_, r) => (
           <div key={r} role="row" className="contents">
         {order.slice(r * 8, r * 8 + 8).map((i) => {
           const sq = squareAt(i);
           const piece = view.board[i];
-          const dark = (Math.floor(i / 8) + (i % 8)) % 2 === 1;
           const isTarget = targets.has(sq);
           const isLast = view.last && (view.last.from === sq || view.last.to === sq);
           return (
@@ -108,18 +113,18 @@ export function ChessBoard({ view, me, names, sendMove, pending, sound }: GamePr
               onClick={() => tap(sq)}
               aria-label={`${sq}${piece ? `, ${piece[0] === "w" ? "white" : "black"} ${NAME[piece[1]!]}` : ""}${isTarget ? ", move here" : ""}`}
               aria-pressed={selected === sq || undefined}
-              className={cn("relative aspect-square select-none", dark ? "bg-[#a8705a]" : "bg-[#f1e2cc]", myTurn && (movable.has(sq) || isTarget) ? "cursor-pointer" : "cursor-default")}
+              className={cn("relative aspect-square select-none", myTurn && (movable.has(sq) || isTarget) ? "cursor-pointer" : "cursor-default")}
             >
-              {isLast ? <span aria-hidden className="absolute inset-0 bg-[rgba(232,86,58,.28)]" /> : null}
-              {selected === sq ? <span aria-hidden className="absolute inset-0 bg-[rgba(232,86,58,.5)]" /> : null}
+              {isLast ? <span aria-hidden className="absolute inset-0 bg-[rgba(246,210,106,.42)]" /> : null}
+              {selected === sq ? <span aria-hidden className="absolute inset-0 bg-[rgba(246,210,106,.66)]" /> : null}
               {view.check === sq ? <span aria-hidden className="absolute inset-0 bg-[radial-gradient(circle,rgba(220,38,38,.85)_0%,rgba(220,38,38,.35)_55%,transparent_75%)]" /> : null}
 
               {piece ? <PieceGlyph piece={piece} /> : null}
               {isTarget ? (
                 piece ? (
-                  <span aria-hidden className="absolute inset-[6%] rounded-full border-[4px] border-[rgba(28,20,22,.45)]" />
+                  <span aria-hidden className="absolute inset-[6%] rounded-full border-[4px] border-[rgba(246,210,106,.9)]" />
                 ) : (
-                  <span aria-hidden className="absolute left-1/2 top-1/2 h-[28%] w-[28%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[rgba(28,20,22,.35)]" />
+                  <span aria-hidden className="absolute left-1/2 top-1/2 h-[28%] w-[28%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[rgba(251,233,196,.88)] shadow-[0_0_0_2px_rgba(28,20,22,.35)]" />
                 )
               ) : null}
             </button>
@@ -129,7 +134,7 @@ export function ChessBoard({ view, me, names, sendMove, pending, sound }: GamePr
         ))}
       </div>
       {/* Rank and file letters sit on their own layer, so a square's name stays just its name. */}
-      <div aria-hidden className="pointer-events-none absolute inset-[2px] grid grid-cols-8">
+      <div aria-hidden className="pointer-events-none absolute inset-0 grid grid-cols-8">
         {order.map((i) => {
           const sq = squareAt(i);
           const dark = (Math.floor(i / 8) + (i % 8)) % 2 === 1;
@@ -137,11 +142,12 @@ export function ChessBoard({ view, me, names, sendMove, pending, sound }: GamePr
           const col = flip ? 7 - (i % 8) : i % 8;
           return (
             <span key={sq} className="relative aspect-square">
-              {col === 0 ? <span className={cn("absolute left-[4%] top-[2%] text-[0.62rem] font-bold", dark ? "text-[#f1e2cc]" : "text-[#a8705a]")}>{sq[1]}</span> : null}
-              {row === 7 ? <span className={cn("absolute bottom-[1%] right-[5%] text-[0.62rem] font-bold", dark ? "text-[#f1e2cc]" : "text-[#a8705a]")}>{sq[0]}</span> : null}
+              {col === 0 ? <span className={cn("absolute left-[4%] top-[2%] text-[0.62rem] font-bold", dark ? "text-[#f1e2cc]" : "text-[#1f4b4b]")}>{sq[1]}</span> : null}
+              {row === 7 ? <span className={cn("absolute bottom-[1%] right-[5%] text-[0.62rem] font-bold", dark ? "text-[#f1e2cc]" : "text-[#1f4b4b]")}>{sq[0]}</span> : null}
             </span>
           );
         })}
+      </div>
       </div>
       </div>
 
@@ -201,22 +207,18 @@ export function ChessBoard({ view, me, names, sendMove, pending, sound }: GamePr
   );
 }
 
+/** A painted piece, standing on the bottom of its square at its own height (the king is the tallest). */
 function PieceGlyph({ piece }: { piece: Piece }) {
-  const white = piece[0] === "w";
   return (
-    <span
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
       aria-hidden
-      className="absolute inset-0 flex items-center justify-center leading-none"
-      style={{
-        fontSize: "min(9.5vw, 3.3rem)",
-        fontFamily: "'Segoe UI Symbol','DejaVu Sans','Noto Sans Symbols 2',serif",
-        color: white ? "#fffaf3" : "#1c1416",
-        WebkitTextStroke: white ? "1.2px #1c1416" : "0.6px #1c1416",
-        textShadow: white ? "0 2px 0 rgba(28,20,22,.25)" : "0 2px 0 rgba(0,0,0,.2)",
-      }}
-    >
-      {GLYPH[piece[1]!]}
-    </span>
+      alt=""
+      draggable={false}
+      src={`/games/chess/${piece}.webp`}
+      className="pointer-events-none absolute bottom-[3%] left-1/2 w-auto max-w-none -translate-x-1/2 select-none"
+      style={{ height: `${(PIECE_HEIGHT[piece[1]!] ?? 0.8) * 100}%` }}
+    />
   );
 }
 
@@ -225,7 +227,7 @@ function Side({ name, color, active, took, lost, you }: { name: string; color: "
   return (
     <div className={cn("flex min-h-7 min-w-0 items-center justify-between gap-3", !active && "text-muted")}>
       <span className="flex min-w-0 items-center gap-1.5">
-        <span aria-hidden className={cn("h-4 w-4 shrink-0 rounded-full border-[1.5px] border-fg", color === "w" ? "bg-[#fffaf3]" : "bg-[#1c1416]")} />
+        <span aria-hidden className={cn("h-4 w-4 shrink-0 rounded-full border-[1.5px] border-fg", color === "w" ? "bg-[#f3e6c8]" : "bg-[#7a1e34]")} />
         <span className="truncate text-[0.9rem] font-semibold">
           {name}
           <span className="sr-only">
