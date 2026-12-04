@@ -13,6 +13,7 @@ export const TOGETHER_RATIO: Record<string, number> = {
   "gang-vs-gang": 2.162,
   "heart-gold": 0.733,
   heartbeat: 1.168,
+  invitation: 1.019,
   letters: 1.002,
   "link-up": 1.538,
   meet: 1.194,

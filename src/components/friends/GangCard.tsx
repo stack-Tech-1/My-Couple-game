@@ -213,9 +213,16 @@ export function GangCard({ gang }: { gang: GangState }) {
             </Button>
           </form>
         ) : (
-          <Button variant="outline" icon="bolt" onClick={() => setPlanning(true)}>
-            Call a game night
-          </Button>
+          <div className="flex items-center gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/together/invitation.webp" alt="" width={56} height={56} className="h-14 w-14 shrink-0 object-contain drop-shadow-[0_4px_4px_rgba(0,0,0,.25)]" />
+            <div className="min-w-0">
+              <p className="text-[0.88rem] text-muted">Pick a time, and everyone says if they&apos;re in.</p>
+              <Button variant="outline" size="sm" className="mt-2" onClick={() => setPlanning(true)}>
+                Call a game night
+              </Button>
+            </div>
+          </div>
         )}
       </div>
 

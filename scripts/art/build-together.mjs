@@ -11,16 +11,18 @@
  * and src/components/together-art.ts (each picture's width ÷ height).
  */
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import sharp from "sharp";
 import { cutSheet, joinItems, unglow } from "./cutout.mjs";
+import { paintOver } from "./clean-text.mjs";
 
 const SRC = "game images";
 const MANIFEST = "src/components/together-art.ts";
 /** The anchors were measured on a 900-wide preview; the sheets are 2400 wide. */
 const K = 2400 / 900;
 
-/** sheet → [name, anchor x, anchor y, folder]. The invitation card has stray words on it, so it isn't used. */
+/** sheet → [name, anchor x, anchor y, folder]. */
 const SHEETS = {
   "t1-together.jfif": [
     ["morning", 145, 210, "together"],
@@ -41,7 +43,7 @@ const SHEETS = {
     ["award-snail", 350, 325, "together"],
     ["award-comeback", 555, 330, "together"],
     ["gang-vs-gang", 760, 330, "together"],
-    ["invitation", 150, 515, null],
+    ["invitation", 150, 515, "together"],
     ["birthday-card", 345, 515, "together"],
     ["link-up", 560, 515, "together"],
     ["forfeit", 765, 505, "together"],
@@ -59,8 +61,16 @@ const PLATES = { "t4-cards.jfif": "cards", "t4-wood.jfif": "wood", "t4-stage.jfi
 
 const ratio = {};
 let total = 0;
+/** The invitation card came with stray words on its paper: painted over before cutting. */
+const CLEAN = { "t2-friends.jfif": { x: 275, y: 1278, w: 190, h: 138 } };
+
 for (const [file, items] of Object.entries(SHEETS)) {
-  const pieces = await cutSheet(path.join(SRC, file), { minArea: 1500 });
+  let src = path.join(SRC, file);
+  if (CLEAN[file]) {
+    src = path.join(tmpdir(), `amah-clean-${file}.png`);
+    await (await paintOver(path.join(SRC, file), CLEAN[file])).png().toFile(src);
+  }
+  const pieces = await cutSheet(src, { minArea: 1500 });
   const groups = items.map(() => []);
   for (const p of pieces) {
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
