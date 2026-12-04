@@ -22,12 +22,14 @@ import { friendWeek } from "@/lib/engage/weekly";
 import { WeeklyTable } from "./WeeklyTable";
 import { GangCard } from "./GangCard";
 import { getGang } from "@/lib/friends/gang";
+import { getExtras } from "@/lib/friends/extras";
+import { GangExtras } from "./GangExtras";
 
 /** Home of a friend room: who's here, the leaderboard, your games in progress, and the friend library. */
 export async function FriendRoomHome({ roomId }: { roomId: string }) {
   const bundle = await getRoom(roomId);
   if (!bundle) return null;
-  const [board, active, checklist, week, gang] = await Promise.all([scoreboard(roomId), activeSessions(roomId), startChecklist(bundle), friendWeek(roomId, bundle.members.map((m) => m.profile.id)), bundle.members.length > 1 ? getGang(bundle) : Promise.resolve(null)]);
+  const [board, active, checklist, week, gang, extras] = await Promise.all([scoreboard(roomId), activeSessions(roomId), startChecklist(bundle), friendWeek(roomId, bundle.members.map((m) => m.profile.id)), bundle.members.length > 1 ? getGang(bundle) : Promise.resolve(null), bundle.members.length > 1 ? getExtras(bundle) : Promise.resolve(null)]);
   // The crowns each person holds (they won that game last in this room).
   const crownsOf = (id: string) => Object.entries(gang?.crowns ?? {}).filter(([, w]) => w === id).map(([g]) => gameMeta(g)?.name).filter((n): n is string => !!n);
   const me = bundle.me.profile.id;
@@ -67,6 +69,11 @@ export async function FriendRoomHome({ roomId }: { roomId: string }) {
       {gang ? (
         <div className="mt-8">
           <GangCard gang={gang} />
+        </div>
+      ) : null}
+      {extras ? (
+        <div className="mt-6">
+          <GangExtras extras={extras} />
         </div>
       ) : null}
       {bundle.members.length > 1 ? (

@@ -13,7 +13,9 @@ export const metadata: Metadata = { title: "New room" };
 export const dynamic = "force-dynamic";
 
 /** Start or join another room (a friend room, or a couple room if you don't have one). */
-export default async function NewRoomPage() {
+export default async function NewRoomPage({ searchParams }: { searchParams: Promise<{ name?: string }> }) {
+  // A suggested name for a friend room, such as "Double date" from the couple home.
+  const suggested = (await searchParams).name?.slice(0, 40);
   const profile = await getMyProfile();
   if (!profile) redirect("/sign-in?next=/room/new");
   if (!profile.onboarded_at) redirect("/onboarding");
@@ -47,7 +49,7 @@ export default async function NewRoomPage() {
       </div>
       </div>
       <div className="flex flex-1 flex-col pb-12 pt-10 max-sm:pt-8">
-        <NewRoomForm name={profile.display_name} hasCouple={hasCouple} friendRooms={friendRooms} />
+        <NewRoomForm name={profile.display_name} hasCouple={hasCouple} friendRooms={friendRooms} initialName={suggested} initialMode={suggested ? "friends" : undefined} />
       </div>
     </div>
   );

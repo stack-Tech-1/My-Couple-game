@@ -340,9 +340,14 @@ export function NowCard({ now, saveHref }: { now: NowState; saveHref: string | n
             </Button>
           </form>
         ) : (
-          <button type="button" onClick={() => setPlanning(true)} className="text-[0.9rem] font-semibold underline underline-offset-2">
-            Plan a date night
-          </button>
+          <div className="flex flex-wrap gap-x-5 gap-y-2">
+            <button type="button" onClick={() => setPlanning(true)} className="text-[0.9rem] font-semibold underline underline-offset-2">
+              Plan a date night
+            </button>
+            <Link href="/room/new?name=Double%20date" className="text-[0.9rem] font-semibold underline underline-offset-2">
+              Start a double date with another couple
+            </Link>
+          </div>
         )}
       </div>
 

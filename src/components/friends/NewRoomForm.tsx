@@ -17,11 +17,11 @@ type Mode = "couple" | "friends" | "join";
  * and from "New room" later. Choices you can't take (a second couple room, a sixth friend room) are
  * shown but switched off, with the reason.
  */
-export function NewRoomForm({ name, hasCouple, friendRooms, initialMode, onBack }: { name: string; hasCouple: boolean; friendRooms: number; initialMode?: Mode; onBack?: () => void }) {
+export function NewRoomForm({ name, hasCouple, friendRooms, initialMode, initialName, onBack }: { name: string; hasCouple: boolean; friendRooms: number; initialMode?: Mode; initialName?: string; onBack?: () => void }) {
   const router = useRouter();
   const friendsFull = friendRooms >= MAX_FRIEND_ROOMS;
   const [mode, setMode] = useState<Mode>(initialMode ?? (hasCouple ? (friendsFull ? "join" : "friends") : "couple"));
-  const [roomName, setRoomName] = useState("");
+  const [roomName, setRoomName] = useState(initialName ?? "");
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();

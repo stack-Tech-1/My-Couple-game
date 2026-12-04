@@ -199,3 +199,47 @@ export async function offThePlate(image) {
   for (let i = 0; i < N; i++) if (gone[i]) data[i * 4 + 3] = 0;
   return sharp(data, { raw: { width: W, height: H, channels: 4 } }).trim({ threshold: 1 });
 }
+
+/**
+ * Things painted glowing on white (a lamp, fairy lights, candles) keep a pale cloud round them
+ * after the cut. Turn that outer glow (bright pixels reachable from outside the dark outline) into a fade.
+ */
+export const unglow = async (image) => {
+  const { data, info } = await image.clone().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const W = info.width, H = info.height, N = W * H;
+  const bright = (i) => data[i * 4 + 3] === 0 || Math.min(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]) > 120;
+  const seen = new Uint8Array(N), q = new Int32Array(N);
+  let h = 0, t = 0;
+  const push = (i) => {
+    if (seen[i] || !bright(i)) return;
+    seen[i] = 1;
+    q[t++] = i;
+  };
+  for (let x = 0; x < W; x++) {
+    push(x);
+    push((H - 1) * W + x);
+  }
+  for (let y = 0; y < H; y++) {
+    push(y * W);
+    push(y * W + W - 1);
+  }
+  while (h < t) {
+    const i = q[h++], x = i % W, y = (i / W) | 0;
+    if (x > 0) push(i - 1);
+    if (x < W - 1) push(i + 1);
+    if (y > 0) push(i - W);
+    if (y < H - 1) push(i + W);
+  }
+  for (let i = 0; i < N; i++) {
+    if (!seen[i] || data[i * 4 + 3] === 0) continue;
+    // Colour to alpha against white: how far the pixel is from white is how solid it is.
+    const r = data[i * 4], g = data[i * 4 + 1], b = data[i * 4 + 2];
+    const a = Math.max(255 - r, 255 - g, 255 - b) / 255;
+    const k = Math.min(1, a * 1.15);
+    if (k < 0.04) { data[i * 4 + 3] = 0; continue; }
+    const un = (c) => Math.max(0, Math.min(255, Math.round((c - 255 * (1 - k)) / k)));
+    data[i * 4] = un(r); data[i * 4 + 1] = un(g); data[i * 4 + 2] = un(b);
+    data[i * 4 + 3] = Math.round(k * 255);
+  }
+  return sharp(data, { raw: { width: W, height: H, channels: 4 } });
+};

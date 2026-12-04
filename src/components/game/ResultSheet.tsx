@@ -15,6 +15,28 @@ import { FeedbackForm } from "@/components/feedback/FeedbackForm";
 import { ResultPop } from "@/design/ResultPop";
 import { Avatar } from "@/design/Avatar";
 import { CATEGORY_LOOKS, lookFor } from "@/games/look";
+import { forfeitFor } from "@/content/forfeits";
+
+/** Friend rooms: after a win, the loser opens the forfeit box. Fun only. */
+function ForfeitBox({ session, nameOf }: { session: SessionRow; nameOf: (id: string) => string }) {
+  const [open, setOpen] = useState(false);
+  const losers = session.players.filter((p) => p !== session.winner).map(nameOf);
+  return (
+    <div className="mt-4 flex items-center gap-3 rounded-[14px] border border-line p-3 text-left">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/together/forfeit.webp" alt="" className="h-12 w-12 shrink-0 object-contain" />
+      {open ? (
+        <p className="min-w-0 text-[0.9rem]">
+          <span className="font-bold">Forfeit for {losers.join(" and ")}:</span> {forfeitFor(session.id)}
+        </p>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className="min-w-0 text-left text-[0.9rem] font-bold underline underline-offset-2">
+          Open the forfeit box
+        </button>
+      )}
+    </div>
+  );
+}
 
 export function ResultSheet({ session, me, names }: { session: SessionRow; me: string; names: Record<string, string> }) {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -103,6 +125,7 @@ export function ResultSheet({ session, me, names }: { session: SessionRow; me: s
         <p className="eyebrow text-muted">{eyebrow} · {meta?.name}</p>
         <h2 id="result-title" className="display mt-1 text-[2rem] leading-none">{title}</h2>
         {sub ? <p className="mt-2 text-[0.92rem] font-semibold text-muted">{sub}</p> : null}
+        {bundle.room.kind === "friends" && session.outcome === "win" && session.winner && !spicy ? <ForfeitBox session={session} nameOf={(id) => (id === me ? "you" : (profileOf(id)?.display_name ?? "the loser"))} /> : null}
         <div className="mt-5 flex flex-col gap-2.5">
           <Button size="lg" variant="accent" icon="refresh" loading={busy} onClick={rematch}>Rematch</Button>
           <Link prefetch={false} href={`/room/${session.room_id}/games`} className="mt-1 text-[0.92rem] font-semibold underline underline-offset-4">

@@ -1,0 +1,27 @@
+// Made by scripts/art/build-together.mjs: each picture's width ÷ height. Don't edit.
+export const TOGETHER_RATIO: Record<string, number> = {
+  "award-chatty": 0.678,
+  "award-comeback": 0.672,
+  "award-snail": 0.675,
+  "award-wins": 0.672,
+  "birthday-card": 0.647,
+  candles: 0.755,
+  crown: 1.317,
+  "date-night": 1.333,
+  forfeit: 0.997,
+  free: 0.647,
+  "gang-vs-gang": 2.162,
+  "heart-gold": 0.733,
+  heartbeat: 1.168,
+  letters: 1.002,
+  "link-up": 1.538,
+  meet: 1.194,
+  month: 1.088,
+  morning: 1.26,
+  mugs: 1.377,
+  night: 0.931,
+  "open-when": 1.362,
+  podium: 1.871,
+  suitcase: 1.114,
+  trophy: 0.9
+};
