@@ -249,8 +249,42 @@ export async function createSession(gameId: string, rawConfig: unknown, rematchO
       tag: `invite-${mine.room_id}`,
       actions: [{ id: "open", title: "Play now" }, { id: "later", title: "Not now" }],
     }, others);
+    // Friend rooms: the rest of the gang hears a game has started, to watch or join the next one.
+    if (friends && game) {
+      const watchers = ids.filter((id) => id !== user.id && !others.includes(id));
+      if (watchers.length) {
+        const names = await Promise.all([user.id, ...others].slice(0, 3).map(displayName));
+        await notifyPartner(mine.room_id, user.id, "groups", {
+          title: `${names.length > 2 ? `${names.slice(0, 2).join(", ")} and others` : names.join(" and ")} are playing ${game}`,
+          body: "Watch, or jump in for the next round.",
+          url: `/room/${mine.room_id}/watch/${created.id}`,
+          tag: `live-${mine.room_id}`,
+          actions: [{ id: "open", title: "Watch" }],
+        }, watchers);
+      }
+    }
   });
   return created;
+}
+
+/**
+ * In a friend room, whoever won a game last holds its crown. When it moves to someone new, everyone
+ * hears "Bisi took the Whot crown from Tolu" (once per game; it counts towards the daily allowance).
+ */
+async function crownChange(roomId: string, gameId: string, winner: string, sessionId: string): Promise<void> {
+  try {
+    const admin = supabaseAdmin();
+    const { data: room } = await admin.from("rooms").select("kind").eq("id", roomId).maybeSingle();
+    if (room?.kind !== "friends") return;
+    const { data: before } = await admin.from("game_sessions").select("winner").eq("room_id", roomId).eq("game_id", gameId).eq("status", "finished").not("winner", "is", null).neq("id", sessionId).order("finished_at", { ascending: false }).limit(1).maybeSingle();
+    const holder = (before?.winner as string | null) ?? null;
+    if (holder === winner) return;
+    const game = gameMeta(gameId)?.name ?? "the";
+    const [w, h] = await Promise.all([displayName(winner), holder ? displayName(holder) : Promise.resolve(null)]);
+    await notifyPartner(roomId, winner, "groups", { title: h ? `${w} took the ${game} crown from ${h}` : `${w} won the first ${game} crown`, body: "Think you can take it back?", url: `/room/${roomId}`, tag: `crown-${roomId}` });
+  } catch {
+    // News only: never fails the move.
+  }
 }
 
 export async function submitMove(sessionId: string, rawMove: unknown): Promise<SessionSnapshot> {
@@ -318,6 +352,8 @@ export async function submitMove(sessionId: string, rawMove: unknown): Promise<S
       if (s.status === "finished" && !isSpicy(initial.game_id)) {
         const surprise = surpriseFor(sessionId, initial.game_id);
         if (surprise) after(async () => void (await admin.from("moments").insert({ room_id: initial.room_id, kind: "surprise", actor_id: null, payload: { name: surprise, gameId: initial.game_id, session: sessionId } })));
+        // Friend rooms: a crown changing hands is news for the whole room.
+        if (s.winner) after(() => crownChange(initial.room_id, initial.game_id, s.winner!, sessionId));
       }
       if (s.status === "active") {
         // One notification per game, quietly kept up to date, and only if they're away. Only the

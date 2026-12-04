@@ -175,3 +175,82 @@ export async function closeQuickGames(now = Date.now()): Promise<number> {
 export async function forgetSent(now = Date.now()): Promise<void> {
   await supabaseAdmin().from("together_sent").delete().lt("sent_at", new Date(now - 10 * 864e5).toISOString());
 }
+
+/** Game night in a friend room: everyone hears about it about an hour before, with who's in. */
+export async function gameNightSoon(now = Date.now()): Promise<number> {
+  const admin = supabaseAdmin();
+  const { data: due } = await admin
+    .from("game_nights")
+    .select("id, room_id, at")
+    .is("reminded_at", null)
+    .gte("at", new Date(now).toISOString())
+    .lte("at", new Date(now + 70 * 60_000).toISOString())
+    .limit(200);
+  let sent = 0;
+  for (const n of due ?? []) {
+    const { error } = await admin.from("game_nights").update({ reminded_at: new Date(now).toISOString() }).eq("id", n.id).is("reminded_at", null);
+    if (error) continue;
+    const [{ data: members }, { data: rsvps }, { data: room }] = await Promise.all([
+      admin.from("room_members").select("user_id").eq("room_id", n.room_id),
+      admin.from("game_night_rsvps").select("user_id, answer").eq("night_id", n.id),
+      admin.from("rooms").select("name").eq("id", n.room_id).maybeSingle(),
+    ]);
+    const ins = (rsvps ?? []).filter((r) => r.answer === "in").length;
+    const cant = new Set((rsvps ?? []).filter((r) => r.answer === "cant").map((r) => r.user_id as string));
+    const mins = Math.max(5, Math.round((Date.parse(n.at as string) - now) / 60_000));
+    for (const m of members ?? []) {
+      if (cant.has(m.user_id as string)) continue;
+      sent += await notify(m.user_id as string, "groups", {
+        title: `Game night in ${mins >= 55 ? "about an hour" : `${mins} minutes`}`,
+        body: `${room?.name ?? "Your friend room"}: ${ins} ${ins === 1 ? "person is" : "people are"} in so far.`,
+        url: `/room/${n.room_id}`,
+        tag: `night-${n.id}`,
+        actions: [{ id: "open", title: "Open the room" }],
+      }, { evenIfHere: true });
+    }
+  }
+  return sent;
+}
+
+/**
+ * 7pm (Lagos) in a friend room: the gang's streak needs one more person today. Those who haven't
+ * shown up yet hear about it, once a day a room.
+ */
+export async function gangEvening(now = Date.now()): Promise<number> {
+  if (localHour(DEFAULT_TZ, now) !== STREAK_HOUR) return 0;
+  const admin = supabaseAdmin();
+  const today = utc(now);
+  const since = `${today}T00:00:00Z`;
+  const [chats, moves] = await Promise.all([
+    admin.from("chat_messages").select("room_id").gte("created_at", since).limit(2000),
+    admin.from("game_sessions").select("room_id").gte("updated_at", since).limit(2000),
+  ]);
+  const rooms = [...new Set([...(chats.data ?? []), ...(moves.data ?? [])].map((r) => r.room_id as string))];
+  if (!rooms.length) return 0;
+  const { data: friends } = await admin.from("rooms").select("id, name").eq("kind", "friends").in("id", rooms);
+  let sent = 0;
+  for (const r of friends ?? []) {
+    const roomId = r.id as string;
+    const { data: members } = await admin.from("room_members").select("user_id").eq("room_id", roomId);
+    const ids = (members ?? []).map((m) => m.user_id as string);
+    if (ids.length < 3) continue;
+    const need = Math.max(2, Math.ceil(ids.length / 2));
+    const { data: act } = await admin.rpc("room_activity", { p_room: roomId, p_since: utc(now - 60 * 864e5) });
+    const byDay = new Map<string, Set<string>>();
+    for (const a of (act ?? []) as { uid: string; d: string }[]) if (ids.includes(a.uid)) byDay.set(a.d, (byDay.get(a.d) ?? new Set()).add(a.uid));
+    const here = byDay.get(today) ?? new Set<string>();
+    if (here.size !== need - 1) continue;
+    const shared = [...byDay.entries()].filter(([, s]) => s.size >= need).map(([d]) => d);
+    const { streak } = forgivingStreak(shared, today);
+    if (streak < 2) continue;
+    if (!(await claim(`gang-streak:${roomId}:${today}`))) continue;
+    for (const uid of ids.filter((u) => !here.has(u)))
+      sent += await notify(uid, "groups", {
+        title: `One more keeps the gang's ${streak} days going`,
+        body: `${r.name}: just one of you needs to show up today.`,
+        url: `/room/${roomId}`,
+        tag: `gang-streak-${roomId}`,
+      });
+  }
+  return sent;
+}

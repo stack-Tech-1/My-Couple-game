@@ -1,11 +1,11 @@
-# Amah's hourly job: evening streak nudges, date night reminders, unsealed letters, the meeting
+# Amah's background job, every 15 minutes: evening streak nudges, date night reminders, unsealed letters, the meeting
 # countdown and old quick games (src/app/api/cron/hourly). Vercel's free plan only runs jobs once a
 # day, so GitHub calls it instead. Needs the repository secret CRON_SECRET (the same value as in
 # Vercel). It only ever calls the live site.
 name: Hourly job
 on:
   schedule:
-    - cron: "5 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 jobs:
   call:

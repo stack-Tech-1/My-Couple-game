@@ -20,12 +20,16 @@ import { RoomPlusCard } from "@/components/plus/RoomPlusCard";
 import { SoloHomeCard } from "@/components/solo/SoloHomeCard";
 import { friendWeek } from "@/lib/engage/weekly";
 import { WeeklyTable } from "./WeeklyTable";
+import { GangCard } from "./GangCard";
+import { getGang } from "@/lib/friends/gang";
 
 /** Home of a friend room: who's here, the leaderboard, your games in progress, and the friend library. */
 export async function FriendRoomHome({ roomId }: { roomId: string }) {
   const bundle = await getRoom(roomId);
   if (!bundle) return null;
-  const [board, active, checklist, week] = await Promise.all([scoreboard(roomId), activeSessions(roomId), startChecklist(bundle), friendWeek(roomId, bundle.members.map((m) => m.profile.id))]);
+  const [board, active, checklist, week, gang] = await Promise.all([scoreboard(roomId), activeSessions(roomId), startChecklist(bundle), friendWeek(roomId, bundle.members.map((m) => m.profile.id)), bundle.members.length > 1 ? getGang(bundle) : Promise.resolve(null)]);
+  // The crowns each person holds (they won that game last in this room).
+  const crownsOf = (id: string) => Object.entries(gang?.crowns ?? {}).filter(([, w]) => w === id).map(([g]) => gameMeta(g)?.name).filter((n): n is string => !!n);
   const me = bundle.me.profile.id;
   const isOwner = bundle.room.owner_id === me;
   const owner = bundle.members.find((m) => m.profile.id === bundle.room.owner_id);
@@ -60,6 +64,11 @@ export async function FriendRoomHome({ roomId }: { roomId: string }) {
       </div>
       <WelcomeTour />
       <ActiveGames sessions={active} me={me} />
+      {gang ? (
+        <div className="mt-8">
+          <GangCard gang={gang} />
+        </div>
+      ) : null}
       {bundle.members.length > 1 ? (
         <div className="mt-8">
           <WeeklyTable week={week} members={bundle.members} me={me} roomName={bundle.room.name} />
@@ -101,6 +110,12 @@ export async function FriendRoomHome({ roomId }: { roomId: string }) {
                     {m.profile.id === me ? <span className="font-normal text-muted"> (you)</span> : null}
                   </span>
                   {m.profile.id === bundle.room.owner_id ? <span className="block text-[0.78rem] text-muted">Owner</span> : null}
+                  {crownsOf(m.profile.id).length ? (
+                    <span className="block truncate text-[0.78rem] font-semibold text-accent-ink">
+                      <Icon name="trophy" size={12} className="mr-1 inline -translate-y-px" />
+                      {crownsOf(m.profile.id).join(", ")} crown{crownsOf(m.profile.id).length === 1 ? "" : "s"}
+                    </span>
+                  ) : null}
                 </span>
                 {anyWins ? (
                   <span className="tabular text-[0.9rem] font-semibold">
