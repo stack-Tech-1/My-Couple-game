@@ -1,4 +1,8 @@
-import { RATIO } from "./place-art";
+import { RATIO as PLACE_RATIO } from "./place-art";
+import { TOGETHER_RATIO } from "@/components/together-art";
+
+/** Every piece's width ÷ height: the room's own, and the later ones (scripts/art/build-together.mjs). */
+const RATIO: Record<string, number> = { ...TOGETHER_RATIO, ...PLACE_RATIO };
 
 /**
  * Where everything in Our place goes, in pixels of the 1536 × 1024 room painting. Shared by the
@@ -32,10 +36,15 @@ export const SPOTS: Record<string, Spot> = {
   ludo: { art: "ludo", cx: 1088, bottom: 1004, w: 150 },
   cat: { art: "cat", cx: 470, bottom: 1004, w: 220 },
   fan: { art: "fan", cx: 760, bottom: 205, w: 300 },
+  mugs: { art: "mugs", cx: 335, bottom: 450, w: 95 },
+  letters: { art: "letters", cx: 380, bottom: 862, w: 120 },
+  candles: { art: "candles", cx: 912, bottom: 834, w: 78 },
+  suitcase: { art: "suitcase", cx: 1468, bottom: 762, w: 128 },
+  heart_gold: { art: "heart-gold", cx: 1272, bottom: 718, w: 72 },
 };
 
 /** Back to front. */
-const ORDER = ["lights", "painting", "clock", "photo", "photo2", "gold", "board", "certificate", "curtains", "rug", "bookshelf", "trophy", "lamp", "sofa", "guitar", "table", "radio", "tv", "ludo", "plant", "cat", "fan"];
+const ORDER = ["lights", "painting", "clock", "photo", "photo2", "gold", "board", "certificate", "curtains", "rug", "bookshelf", "trophy", "mugs", "suitcase", "lamp", "sofa", "guitar", "table", "candles", "radio", "letters", "tv", "heart_gold", "ludo", "plant", "cat", "fan"];
 
 /** The plant's four sizes, as tall as they were painted next to each other. */
 const PLANT = [

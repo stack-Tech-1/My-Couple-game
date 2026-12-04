@@ -40,6 +40,11 @@ export const PLACE_ITEMS: PlaceItem[] = [
   { id: "cat", name: "A cat moves in", how: "60 days together", value: (s) => s.shared_days, target: 60 },
   { id: "gold", name: "A gold frame", how: "100 games together", value: (s) => s.games, target: 100 },
   { id: "plant_flower", name: "The plant flowers", how: "a 100-day streak", value: (s) => s.best_streak, target: 100 },
+  { id: "mugs", name: "Two mugs", how: "30 good mornings and good nights", value: (s) => s.rituals ?? 0, target: 30 },
+  { id: "letters", name: "A box of letters", how: "5 open-when letters", value: (s) => s.open_letters ?? 0, target: 5 },
+  { id: "candles", name: "Candles", how: "3 date nights", value: (s) => s.date_nights ?? 0, target: 3 },
+  { id: "suitcase", name: "A packed suitcase", how: "the day you counted down to, together", value: (s) => s.meets ?? 0, target: 1 },
+  { id: "heart_gold", name: "A golden heart", how: "a 365-day streak", value: (s) => s.best_streak, target: 365 },
 ];
 
 export type PlaceState = { have: string[]; next: { item: PlaceItem; progress: number; left: number } | null; level: number };

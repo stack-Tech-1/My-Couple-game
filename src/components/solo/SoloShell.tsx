@@ -16,6 +16,7 @@ import { OutOfPlays, PlaysLeft } from "@/components/plus/OutOfPlays";
 import { useSoloLimits } from "./SoloLimits";
 import { Modal } from "@/design/Modal";
 import { PosterStudio } from "@/components/poster/PosterStudio";
+import { posterFromSolo } from "@/lib/poster/fromResult";
 import { BackButton } from "@/design/BackButton";
 import { ResultPop } from "@/design/ResultPop";
 import { useRouter } from "next/navigation";
@@ -454,9 +455,24 @@ export function SoloShell<S>({
               ],
               rivalry: null,
               game: game.name,
+              gameId,
               year: new Date().getFullYear(),
               photo: null,
               seed: `${myName}|${gameId}`,
+              // "This game": the game's own scene, shown first.
+              result: posterFromSolo({
+                gameId,
+                gameName: game.name,
+                face: limits.me ?? { name: myName, motif: "fig", hue: 12 },
+                headline: posterHeadline?.(result.score) ?? (result.newBest ? `${myName}'s new best` : `${myName} scored`),
+                big: posterScore?.(result.score) ?? formatScore(game, result.score),
+                line: `in ${game.name}`,
+                challenge: false,
+                bg: game.look.bg,
+                ink: game.look.ink,
+                accent: game.look.accent,
+                seed: `${myName}|${gameId}`,
+              }).result,
             }}
           />
         </Modal>
@@ -468,6 +484,8 @@ export function SoloShell<S>({
           onClose={() => setChallengeOpen(false)}
           scoreId={result.scoreId}
           poster={{ gameName: game.name, scoreText: formatScore(game, result.score), name: myName, bg: game.look.bg, ink: game.look.ink, accent: game.look.accent, ...poster }}
+          gameId={gameId}
+          face={limits.me ?? { name: myName, motif: "fig", hue: 12 }}
         />
       ) : null}
     </div>

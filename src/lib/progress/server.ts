@@ -3,8 +3,18 @@ import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { EMPTY_STATS, type Stats } from "./model";
 
 export async function getProgress(roomId: string): Promise<Stats> {
-  const { data } = await (await supabaseServer()).rpc("room_progress", { p_room: roomId });
-  return { ...EMPTY_STATS, ...((data ?? {}) as Partial<Stats>) };
+  const supabase = await supabaseServer();
+  const now = new Date().toISOString();
+  const count = async (q: PromiseLike<{ count: number | null }>) => (await q).count ?? 0;
+  const [{ data }, rituals, meets, openLetters, dateNights] = await Promise.all([
+    supabase.rpc("room_progress", { p_room: roomId }),
+    // The together features (0041). Each is 0 until that database change is in place.
+    count(supabase.from("nudges").select("id", { count: "exact", head: true }).eq("room_id", roomId).in("kind", ["morning", "night"])),
+    count(supabase.from("countdowns").select("id", { count: "exact", head: true }).eq("room_id", roomId).eq("meet", true).lte("on_date", now.slice(0, 10))),
+    count(supabase.from("love_notes").select("id", { count: "exact", head: true }).eq("room_id", roomId).not("open_when", "is", null)),
+    count(supabase.from("date_nights").select("id", { count: "exact", head: true }).eq("room_id", roomId).lte("at", now)),
+  ]);
+  return { ...EMPTY_STATS, ...((data ?? {}) as Partial<Stats>), rituals, meets, open_letters: openLetters, date_nights: dateNights };
 }
 
 export type Week = {

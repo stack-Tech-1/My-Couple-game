@@ -21,12 +21,46 @@ import { BOARD_PICTURES } from "@/games/boards";
  */
 export const POSTER_W = 1080;
 export const POSTER_H = 1920;
-export const POSTER_STYLES = ["ourplace", "gamenight", "cloth", "nollywood", "owambe", "danfo"] as const;
+export const POSTER_STYLES = ["result", "ourplace", "gamenight", "cloth", "nollywood", "owambe", "danfo"] as const;
 export type PosterStyle = (typeof POSTER_STYLES)[number];
-export const STYLE_NAMES: Record<PosterStyle, string> = { ourplace: "Our place", gamenight: "Game night", cloth: "The cloth", nollywood: "Nollywood", owambe: "Owambe", danfo: "Danfo" };
+export const STYLE_NAMES: Record<PosterStyle, string> = { result: "This game", ourplace: "Our place", gamenight: "Game night", cloth: "The cloth", nollywood: "Nollywood", owambe: "Owambe", danfo: "Danfo" };
 
 export type PosterFace = { name: string; motif: string; hue: number };
 export type PosterStat = { value: string; label: string };
+
+/**
+ * One game's result, for the "This game" poster, dressed in that game's own look:
+ *  - cards: the real cards fanned on a wine card table (Whot, Memory Match);
+ *  - board: the game's painted board on a lamp-lit table (Ludo, Chess, Ayo…);
+ *  - icon: the game's painted icon on its own colour (the couple games);
+ *  - action: the game's own scene with chrome lettering (Tank Clash);
+ *  - podium: a stage and a podium, for games of three or more;
+ *  - scene: a Solo game's own scene, for a score or a challenge.
+ */
+export type ResultFamily = "cards" | "board" | "icon" | "action" | "podium" | "scene";
+export type PosterResult = {
+  family: ResultFamily;
+  /** "Tunde won at Whot", "We think alike", "Can you beat me?" */
+  headline: string;
+  /** A line under it: "Rematch coming.", "caught in Catch Am, 21 in a row". */
+  line: string | null;
+  /** A big number: "9/10", "48". */
+  big: string | null;
+  /** Up to two people with their score, the winner marked. */
+  scores: { face: PosterFace; value: string | null; win: boolean }[];
+  /** Games of three or more: first, second, third. */
+  podium?: PosterFace[];
+  /** The game's picture: its icon, board or scene. */
+  art?: string | null;
+  /** A second picture on top (a Solo character). */
+  extra?: string | null;
+  /** The icon poster's colours. */
+  bg?: string;
+  ink?: string;
+  accent?: string;
+  /** The footer line. */
+  footer: string;
+};
 export type PosterData = {
   /** One person (Solo, friend rooms) or two (a couple). */
   people: PosterFace[];
@@ -51,6 +85,8 @@ export type PosterData = {
   photo: string | null;
   /** Varies the sayings and quotes between people, but not between renders. */
   seed: string;
+  /** A single game's result (the "This game" poster). */
+  result?: PosterResult | null;
 };
 
 // ---- helpers ------------------------------------------------------------------------------------
@@ -390,7 +426,150 @@ function cloth(d: PosterData): string {
   return out.join("");
 }
 
-const DRAW: Record<PosterStyle, (d: PosterData) => string> = { danfo, owambe, nollywood, ourplace, gamenight, cloth };
+// ---- this game ----------------------------------------------------------------------------------
+
+/** A medal with the name under it, and the score above it if there is one. */
+function scorer(p: { face: PosterFace; value: string | null; win: boolean }, cx: number, cy: number, r: number, ink: string): string {
+  const out = [medal(p.face, cx, cy, r)];
+  if (p.win) out.push(picture("/together/crown.webp", cx - r * 0.75, cy - r * 2.05, r * 1.5, r * 1.1));
+  out.push(text(cx, cy + r + 62, p.face.name, `text-anchor="middle" font-family="Manrope" font-weight="800" font-size="${fitSize(p.face.name, 40, r * 3.2, 0.58)}" fill="${ink}"`));
+  if (p.value) out.push(text(cx, cy + r + 128, p.value, `text-anchor="middle" font-family="Fraunces" font-weight="800" font-size="56" fill="${ink}"`));
+  return out.join("");
+}
+
+const footerPill = (label: string, bg: string, ink: string) => {
+  const w = Math.min(960, widthOf(label, 30, 0.6) + 110);
+  return `<rect x="${540 - w / 2}" y="1760" width="${w}" height="84" rx="42" fill="${bg}"/>` + text(540, 1814, label, `text-anchor="middle" font-family="Manrope" font-weight="800" font-size="${fitSize(label, 30, w - 60, 0.6)}" fill="${ink}"`);
+};
+const mark = (y: number, fill: string) => text(540, y, "AMAH", `text-anchor="middle" font-family="Manrope" font-weight="800" font-size="40" letter-spacing="16" fill="${fill}"`);
+
+function resultCards(d: PosterData, r: PosterResult): string {
+  const out: string[] = [svgOpen("#3a0b16", FX), plate("plates/cards"), mark(130, "#f4d48a")];
+  // Three cards fanned in the middle of the table: a back, a face, the Whot 20 (or backs, for Memory Match).
+  const whot = d.gameId === "whot";
+  const card = (x: number, rot: number, inner: string) => `<g transform="rotate(${rot} ${x + 150} 980)" filter="url(#drop)"><clipPath id="c${rot}"><rect x="${x}" y="360" width="300" height="430" rx="24"/></clipPath><g clip-path="url(#c${rot})">${inner}</g><rect x="${x}" y="360" width="300" height="430" rx="24" fill="none" stroke="#1c1416" stroke-width="5"/></g>`;
+  const back = (x: number) => picture("/games/cards/back.webp", x - 12, 348, 324, 454, 'preserveAspectRatio="xMidYMid slice"');
+  const face = (x: number) => picture("/games/cards/face.webp", x, 360, 300, 430, 'preserveAspectRatio="xMidYMid slice"') + text(x + 34, 430, "14", 'font-family="Playfair Display" font-weight="700" font-size="56" fill="#5b1a2b"') + `<circle cx="${x + 150}" cy="575" r="62" fill="#5b1a2b"/>`;
+  out.push(card(230, -16, back(230)));
+  out.push(card(390, 0, whot ? face(390) : back(390)));
+  out.push(card(550, 16, whot ? picture("/games/cards/whot20.webp", 538, 348, 324, 454, 'preserveAspectRatio="xMidYMid slice"') : back(550)));
+  out.push(text(540, 1010, r.headline, `text-anchor="middle" font-family="Playfair Display" font-weight="900" font-size="${fitSize(r.headline, 96, 900, 0.5)}" fill="url(#goldv)" filter="url(#drop)"`));
+  if (r.line) out.push(text(540, 1085, r.line, `text-anchor="middle" font-family="Manrope" font-weight="700" font-size="${fitSize(r.line, 40, 880, 0.55)}" fill="#f3e6cf"`));
+  pair(out, r, 1390, "#fff3da");
+  out.push(footerPill(r.footer, "#c9a24a", "#3a0b16"));
+  out.push("</svg>");
+  return out.join("");
+}
+
+/** Two scorers side by side, or one in the middle. */
+function pair(out: string[], r: PosterResult, cy: number, ink: string) {
+  const [a, b] = r.scores;
+  if (a && b) out.push(scorer(a, 330, cy, 92, ink) + scorer(b, 750, cy, 92, ink));
+  else if (a) out.push(scorer(a, 540, cy, 100, ink));
+}
+
+function resultBoard(d: PosterData, r: PosterResult): string {
+  const out: string[] = [svgOpen("#2a160c", FX), plate("plates/wood"), mark(120, "#f3d684")];
+  const ludo = d.gameId === "ludo";
+  const art = ludo ? "/games/ludo/luxe-board.webp" : (r.art ?? (d.gameId && BOARD_PICTURES.has(d.gameId) ? `/games/boards/${d.gameId}.webp` : null));
+  if (art) {
+    const [w, h] = ludo ? [760, 760] : [920, 600];
+    const x = 540 - w / 2, y = ludo ? 180 : 250;
+    out.push(`<clipPath id="board"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26"/></clipPath><g filter="url(#drop)"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#f3ead8"/><g clip-path="url(#board)">${picture(art, x, y, w, h, 'preserveAspectRatio="xMidYMid slice"')}</g></g>`);
+  }
+  const ty = ludo ? 1060 : 1000;
+  out.push(`<rect x="80" y="${ty - 110}" width="920" height="${r.line ? 210 : 150}" rx="20" fill="#f3ead8" filter="url(#drop)"/>`);
+  out.push(text(540, ty, r.headline, `text-anchor="middle" font-family="Playfair Display" font-weight="900" font-size="${fitSize(r.headline, 84, 840, 0.58)}" fill="#1e5b3a"`));
+  if (r.line) out.push(text(540, ty + 66, r.line, `text-anchor="middle" font-family="Manrope" font-weight="700" font-size="${fitSize(r.line, 38, 840, 0.55)}" fill="#5c4a2e"`));
+  pair(out, r, ludo ? 1440 : 1400, "#fbeed6");
+  out.push(footerPill(r.footer, "#f3d684", "#2a160c"));
+  out.push("</svg>");
+  return out.join("");
+}
+
+function resultIcon(_d: PosterData, r: PosterResult): string {
+  const bg = r.bg ?? "#f2bda4", ink = r.ink ?? "#e6a588", wine = r.accent ?? "#5b1a2b";
+  const defs = `${FX}<pattern id="dots" width="96" height="96" patternUnits="userSpaceOnUse"><circle cx="24" cy="24" r="13" fill="${ink}"/></pattern><radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffaf0" stop-opacity=".95"/><stop offset="1" stop-color="#fffaf0" stop-opacity="0"/></radialGradient>`;
+  const out: string[] = [svgOpen(bg, defs), `<rect width="${POSTER_W}" height="${POSTER_H}" fill="url(#dots)" opacity=".6"/>`, mark(130, wine)];
+  out.push(`<ellipse cx="540" cy="560" rx="420" ry="360" fill="url(#halo)"/>`);
+  if (r.art) out.push(picture(r.art, 210, 260, 660, 600, 'preserveAspectRatio="xMidYMid meet" filter="url(#drop)"'));
+  out.push(`<rect x="70" y="920" width="940" height="${r.scores.length ? 800 : 560}" rx="48" fill="#fffbf3" opacity=".92"/>`);
+  let y = 1080;
+  if (r.big) {
+    out.push(text(540, y + 40, r.big, `text-anchor="middle" font-family="Fraunces" font-weight="800" font-size="${fitSize(r.big, 190, 820, 0.6)}" fill="${wine}"`));
+    y += 150;
+  }
+  out.push(text(540, y, r.headline, `text-anchor="middle" font-family="Playfair Display" font-weight="900" font-size="${fitSize(r.headline, 84, 840, 0.58)}" fill="${wine}"`));
+  if (r.line) out.push(text(540, y + 66, r.line, `text-anchor="middle" font-family="Manrope" font-weight="700" font-size="${fitSize(r.line, 38, 840, 0.55)}" fill="${wine}" opacity=".8"`));
+  if (r.scores.length) pair(out, r, y + 330, wine);
+  out.push(footerPill(r.footer, wine, "#fff3e6"));
+  out.push("</svg>");
+  return out.join("");
+}
+
+function resultAction(_d: PosterData, r: PosterResult): string {
+  const defs = `${FX}<linearGradient id="fade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1426" stop-opacity=".55"/><stop offset=".22" stop-color="#1b1426" stop-opacity="0"/><stop offset=".75" stop-color="#1b1426" stop-opacity="0"/><stop offset="1" stop-color="#1b1426"/></linearGradient>`;
+  const out: string[] = [svgOpen("#1b1426", defs)];
+  if (r.art) out.push(picture(r.art, 0, 0, POSTER_W, 1100, 'preserveAspectRatio="xMidYMid slice"'));
+  out.push(`<rect width="${POSTER_W}" height="1100" fill="url(#fade)"/>`, mark(130, "#fff3da"));
+  out.push(chrome(540, 1180, r.headline, `text-anchor="middle" font-family="Fraunces" font-weight="900" font-size="${fitSize(r.headline, 96, 900, 0.55)}"`, "#b0601a", 7));
+  if (r.line) out.push(text(540, 1260, r.line, `text-anchor="middle" font-family="Manrope" font-weight="700" font-size="${fitSize(r.line, 40, 880, 0.55)}" fill="#e9e2f7"`));
+  pair(out, r, 1500, "#fff3da");
+  out.push(footerPill(r.footer, "#f2b13a", "#1b1426"));
+  out.push("</svg>");
+  return out.join("");
+}
+
+function resultPodium(d: PosterData, r: PosterResult): string {
+  const out: string[] = [svgOpen("#2b1240", FX), plate("plates/stage"), mark(130, "#ffd65c")];
+  out.push(text(540, 300, r.headline, `text-anchor="middle" font-family="Playfair Display" font-weight="900" font-size="${fitSize(r.headline, 92, 920, 0.5)}" fill="url(#goldv)" filter="url(#drop)"`));
+  if (r.line) out.push(text(540, 375, r.line, `text-anchor="middle" font-family="Manrope" font-weight="700" font-size="${fitSize(r.line, 40, 900, 0.55)}" fill="#f3e6ff"`));
+  // The podium: silver left, gold middle, bronze right (as painted).
+  out.push(picture("/together/podium.webp", 120, 1060, 840, 440, 'preserveAspectRatio="xMidYMid meet" filter="url(#drop)"'));
+  const [p1, p2, p3] = r.podium ?? [];
+  const spot = (p: PosterFace | undefined, cx: number, cy: number, rr: number, place: string) => {
+    if (!p) return;
+    out.push(medal(p, cx, cy, rr));
+    out.push(text(cx, cy + rr + 60, p.name, `text-anchor="middle" font-family="Manrope" font-weight="800" font-size="${fitSize(p.name, 38, rr * 3, 0.58)}" fill="#fff8f0"`));
+    out.push(text(cx, cy - rr - 24, place, `text-anchor="middle" font-family="Fraunces" font-weight="800" font-size="40" fill="#ffd65c"`));
+  };
+  spot(p1, 540, 760, 110, "1st");
+  if (p1) out.push(picture("/together/crown.webp", 540 - 85, 560, 170, 125));
+  spot(p2, 290, 900, 86, "2nd");
+  spot(p3, 790, 930, 80, "3rd");
+  out.push(text(540, 1640, d.game ?? "", `text-anchor="middle" font-family="Fraunces" font-weight="800" font-size="${fitSize(d.game ?? "", 64, 900, 0.55)}" fill="#fff8f0"`));
+  out.push(footerPill(r.footer, "#ffd65c", "#2b1240"));
+  out.push("</svg>");
+  return out.join("");
+}
+
+function resultScene(_d: PosterData, r: PosterResult): string {
+  const out: string[] = [svgOpen("#3a1a08", FX)];
+  if (r.art) out.push(picture(r.art, 0, 0, POSTER_W, POSTER_H, 'preserveAspectRatio="xMidYMid slice"'));
+  out.push(mark(110, "#ffffff"));
+  out.push(`<rect x="70" y="200" width="940" height="${r.big ? 560 : 400}" rx="44" fill="#fff6e2" stroke="#3a1a08" stroke-width="8" filter="url(#drop)"/>`);
+  out.push(text(540, 320, r.headline, `text-anchor="middle" font-family="Playfair Display" font-weight="900" font-size="${fitSize(r.headline, 86, 860, 0.5)}" fill="#b3261e"`));
+  let y = 320;
+  if (r.big) {
+    out.push(text(540, y + 230, r.big, `text-anchor="middle" font-family="Fraunces" font-weight="800" font-size="${fitSize(r.big, 230, 800, 0.6)}" fill="#3a1a08"`));
+    y += 230;
+  }
+  if (r.line) out.push(text(540, y + 100, r.line, `text-anchor="middle" font-family="Manrope" font-weight="700" font-size="${fitSize(r.line, 40, 860, 0.55)}" fill="#3a1a08"`));
+  if (r.extra) out.push(picture(r.extra, 520, 1000, 600, 760, 'preserveAspectRatio="xMidYMax meet" filter="url(#drop)"'));
+  const [a] = r.scores;
+  if (a) out.push(medal(a.face, 230, 1500, 110) + text(230, 1680, a.face.name, `text-anchor="middle" font-family="Manrope" font-weight="800" font-size="${fitSize(a.face.name, 44, 360, 0.58)}" fill="#fff" stroke="#3a1a08" stroke-width="6" paint-order="stroke"`));
+  out.push(footerPill(r.footer, "#3a1a08", "#fff6e2"));
+  out.push("</svg>");
+  return out.join("");
+}
+
+const RESULT_DRAW: Record<ResultFamily, (d: PosterData, r: PosterResult) => string> = { cards: resultCards, board: resultBoard, icon: resultIcon, action: resultAction, podium: resultPodium, scene: resultScene };
+
+function result(d: PosterData): string {
+  return d.result ? RESULT_DRAW[d.result.family](d, d.result) : danfo(d);
+}
+
+const DRAW: Record<PosterStyle, (d: PosterData) => string> = { result, danfo, owambe, nollywood, ourplace, gamenight, cloth };
 
 export function posterSvg(style: PosterStyle, d: PosterData): string {
   return DRAW[style](d);
@@ -398,11 +577,12 @@ export function posterSvg(style: PosterStyle, d: PosterData): string {
 
 /** The styles that suit this poster: Our place needs a couple's room, Game night a score. */
 export function stylesFor(d: PosterData): PosterStyle[] {
-  return POSTER_STYLES.filter((s) => (s !== "ourplace" || !!d.place) && (s !== "gamenight" || (!!d.rivalry && d.people.length === 2)));
+  return POSTER_STYLES.filter((s) => (s !== "result" || !!d.result) && (s !== "ourplace" || !!d.place) && (s !== "gamenight" || (!!d.rivalry && d.people.length === 2)));
 }
 
 /** The style that suits the moment best, shown first. */
 export function defaultStyle(d: PosterData): PosterStyle {
+  if (d.result) return "result";
   if (d.photo || d.rivalry) return "nollywood";
   if (d.place) return "ourplace";
   if (d.level && d.people.length === 2) return "cloth";

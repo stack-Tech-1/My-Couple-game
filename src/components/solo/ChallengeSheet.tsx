@@ -8,19 +8,25 @@ import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
 import { challengeOptions, sendChallenge, type ChallengeOptions } from "@/lib/solo/challenge-actions";
 import { makePoster, sharePoster, type PosterInput } from "./poster";
+import { renderPoster } from "@/components/poster/render";
+import { posterFromSolo } from "@/lib/poster/fromResult";
+import type { PosterFace } from "@/lib/poster/styles";
 
 type Props = {
   open: boolean;
   onClose: () => void;
   scoreId: string;
   poster: Omit<PosterInput, "challenge" | "headline">;
+  /** For the game's own poster. */
+  gameId?: string;
+  face?: PosterFace;
 };
 
 /**
  * "Beat my score": someone in your rooms (they get a notification), or a link for someone who
  * isn't on Amah yet. A link always lands them in a friend room you pick, never your couple room.
  */
-export function ChallengeSheet({ open, onClose, scoreId, poster }: Props) {
+export function ChallengeSheet({ open, onClose, scoreId, poster, gameId, face }: Props) {
   const [opts, setOpts] = useState<ChallengeOptions | null>(null);
   const [step, setStep] = useState<"who" | "room">("who");
   const [room, setRoom] = useState<string | null>(null);
@@ -50,7 +56,15 @@ export function ChallengeSheet({ open, onClose, scoreId, poster }: Props) {
       if (!room) return;
       const r = await sendChallenge({ scoreId, room });
       if (!r.ok) return void toast.error(r.error);
-      const blob = await makePoster({ ...poster, challenge: true, headline: `Beat ${poster.name}` });
+      // The game's own scene, except Puzzle (its photo carries a credit the licence asks for).
+      const blob =
+        gameId && face && !poster.photoUrl
+          ? await (async () => {
+              const d = posterFromSolo({ gameId, gameName: poster.gameName, face, headline: `Beat ${poster.name}`, big: poster.scoreText, line: `in ${poster.gameName}. Your turn.`, challenge: true, bg: poster.bg, ink: poster.ink, accent: poster.accent, seed: scoreId });
+              // No painted scene for this game: the Danfo poster instead.
+              return renderPoster(d.result ? "result" : "danfo", d);
+            })()
+          : await makePoster({ ...poster, challenge: true, headline: `Beat ${poster.name}` });
       const how = await sharePoster(blob, r.data.text, r.data.url);
       if (how === "copied") toast.success("Poster saved and link copied.", "Paste it anywhere.");
       close();

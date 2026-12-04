@@ -291,7 +291,7 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
       {spicy && session.status !== "active" ? null : <Component view={view} me={me} partner={partner} names={names} sendMove={sendMove} pending={pending} broadcast={broadcast} sound={sound} clock={clock} sessionId={sessionId} soundOn={soundOn} />}
       </div>
 
-      {session.status !== "active" ? <ResultSheet session={session} me={me} names={names} /> : null}
+      {session.status !== "active" ? <ResultSheet session={session} me={me} names={names} view={view} /> : null}
 
       {rules ? (
         <Modal open={rulesOpen} onClose={() => setRulesOpen(false)} title={`How to play ${meta.name}`}>

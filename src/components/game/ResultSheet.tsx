@@ -16,6 +16,21 @@ import { ResultPop } from "@/design/ResultPop";
 import { Avatar } from "@/design/Avatar";
 import { CATEGORY_LOOKS, lookFor } from "@/games/look";
 import { forfeitFor } from "@/content/forfeits";
+import { PosterStudio } from "@/components/poster/PosterStudio";
+import { posterFromGame } from "@/lib/poster/fromResult";
+
+/** The game's own points, by player, if its final view keeps them. */
+function scoresIn(view: unknown, players: string[]): Record<string, number> | null {
+  const s = (view as { scores?: unknown } | null)?.scores;
+  if (!s || typeof s !== "object") return null;
+  const out: Record<string, number> = {};
+  for (const p of players) {
+    const v = (s as Record<string, unknown>)[p];
+    if (typeof v !== "number") return null;
+    out[p] = v;
+  }
+  return out;
+}
 
 /** Friend rooms: after a win, the loser opens the forfeit box. Fun only. */
 function ForfeitBox({ session, nameOf }: { session: SessionRow; nameOf: (id: string) => string }) {
@@ -38,8 +53,9 @@ function ForfeitBox({ session, nameOf }: { session: SessionRow; nameOf: (id: str
   );
 }
 
-export function ResultSheet({ session, me, names }: { session: SessionRow; me: string; names: Record<string, string> }) {
+export function ResultSheet({ session, me, names, view }: { session: SessionRow; me: string; names: Record<string, string>; view?: unknown }) {
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const [posterOpen, setPosterOpen] = useState(false);
   const router = useRouter();
   const { send, bundle } = useRoom();
   const [busy, setBusy] = useState(false);
@@ -128,6 +144,11 @@ export function ResultSheet({ session, me, names }: { session: SessionRow; me: s
         {bundle.room.kind === "friends" && session.outcome === "win" && session.winner && !spicy ? <ForfeitBox session={session} nameOf={(id) => (id === me ? "you" : (profileOf(id)?.display_name ?? "the loser"))} /> : null}
         <div className="mt-5 flex flex-col gap-2.5">
           <Button size="lg" variant="accent" icon="refresh" loading={busy} onClick={rematch}>Rematch</Button>
+          {!spicy && meta ? (
+            <Button size="lg" variant="outline" icon="link" onClick={() => setPosterOpen(true)}>
+              Share the result
+            </Button>
+          ) : null}
           <Link prefetch={false} href={`/room/${session.room_id}/games`} className="mt-1 text-[0.92rem] font-semibold underline underline-offset-4">
             Back to games
           </Link>
@@ -136,6 +157,26 @@ export function ResultSheet({ session, me, names }: { session: SessionRow; me: s
           </button>
         </div>
       </ResultPop>
+      {posterOpen && meta && !spicy ? (
+        <Modal open={posterOpen} onClose={() => setPosterOpen(false)} title="Share the result" description="Swipe for a style. Made for your WhatsApp status, or anywhere you like.">
+          {(() => {
+            const data = posterFromGame({
+              gameId: meta.id,
+              gameName: meta.name,
+              category: meta.category,
+              outcome: session.outcome,
+              winner: session.winner,
+              players: session.players.map((id) => {
+                const p = profileOf(id);
+                return { id, face: { name: p?.display_name ?? names[id] ?? "Player", motif: p?.avatar_key ?? "fig", hue: p?.avatar_hue ?? 12 } };
+              }),
+              scores: scoresIn(view, session.players),
+              seed: session.id,
+            });
+            return <PosterStudio data={data} fileName={`amah-${meta.id}`} shareText={`${data.result!.headline}. Come and play on Amah:`} />;
+          })()}
+        </Modal>
+      ) : null}
       <Modal open={feedbackOpen} onClose={() => setFeedbackOpen(false)} title="How was it?" description={`Anything about ${meta?.name ?? "this game"}: bugs, ideas, what you loved.`}>
         <FeedbackForm compact onSent={() => setFeedbackOpen(false)} />
       </Modal>

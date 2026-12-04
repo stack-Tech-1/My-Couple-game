@@ -100,7 +100,7 @@ for (const [file, items] of Object.entries(SHEETS)) {
 mkdirSync("public/posters/plates", { recursive: true });
 for (const [file, name] of Object.entries(PLATES)) {
   const out = `public/posters/plates/${name}.webp`;
-  await sharp(path.join(SRC, file)).resize({ width: 1080, height: 1350, fit: "cover" }).webp({ quality: 80, effort: 6 }).toFile(out);
+  await sharp(path.join(SRC, file)).resize({ width: 1080, height: 1920, fit: "cover" }).webp({ quality: 80, effort: 6 }).toFile(out);
   total += statSync(out).size;
 }
 const sorted = Object.fromEntries(Object.entries(ratio).sort(([a], [b]) => a.localeCompare(b)));

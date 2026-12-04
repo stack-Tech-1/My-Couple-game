@@ -36,8 +36,8 @@ describe("share posters", () => {
         expect(svg.toLowerCase()).toContain("playamah.app");
       }
     expect(posterSvg("nollywood", photo)).toContain("data:image/jpeg");
-    // Every style is drawn on its own painted plate, fetched in as a picture.
-    for (const s of POSTER_STYLES) expect(posterSvg(s, base)).toContain(`asset:/posters/${s}.webp`);
+    // Every style is drawn on its own painted plate, fetched in as a picture ("This game" uses the game's own art).
+    for (const s of POSTER_STYLES.filter((x) => x !== "result")) expect(posterSvg(s, base)).toContain(`asset:/posters/${s}.webp`);
   });
 
   it("escapes names, so a name can never break the picture or inject anything", () => {

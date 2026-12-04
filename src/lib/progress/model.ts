@@ -26,6 +26,14 @@ export type Stats = {
   notes: number;
   memories: number;
   bucket_done: number;
+  /** Good mornings and good nights sent (counted in the app, not the database function). */
+  rituals?: number;
+  /** Countdowns to seeing each other that reached the day. */
+  meets?: number;
+  /** "Open when…" letters sent. */
+  open_letters?: number;
+  /** Date nights that have happened. */
+  date_nights?: number;
 };
 
 export const EMPTY_STATS: Stats = { streak: 0, best_streak: 0, shared_days: 0, games: 0, kinds: 0, coop_wins: 0, wins: {}, whot_wins: 0, dailies: 0, words: 0, messages: 0, voice: 0, nudges: 0, notes: 0, memories: 0, bucket_done: 0 };
