@@ -129,13 +129,14 @@ function HeartHold({ partnerName, iAmFirst }: { partnerName: string; iAmFirst: b
         onKeyDown={(e) => (e.key === " " || e.key === "Enter") && !e.repeat && start()}
         onKeyUp={(e) => (e.key === " " || e.key === "Enter") && end()}
         aria-label={`Hold to send ${partnerName} a heartbeat`}
-        className="relative flex h-24 w-24 touch-none select-none items-center justify-center rounded-full bg-accent text-on-accent shadow-[inset_0_-4px_0_rgba(0,0,0,.25)]"
+        className="relative flex h-24 w-24 touch-none select-none items-center justify-center rounded-full border-[3px] border-accent bg-sunk shadow-[inset_0_-4px_0_rgba(0,0,0,.12)]"
       >
         {theyHold && !reduce ? (
           <motion.span aria-hidden className="absolute inset-0 rounded-full border-4 border-accent" animate={{ scale: [1, 1.35], opacity: [0.8, 0] }} transition={{ duration: 0.9, repeat: Infinity }} />
         ) : null}
         <motion.span animate={holding && !reduce ? { scale: [1, 1.18, 1, 1.12, 1] } : { scale: 1 }} transition={holding ? { duration: 0.9, repeat: Infinity } : { duration: 0.2 }}>
-          <Icon name="heart" size={40} strokeWidth={0} className="fill-current" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/together/heartbeat.webp" alt="" draggable={false} className="h-16 w-16 object-contain drop-shadow-[0_3px_3px_rgba(0,0,0,.3)]" />
         </motion.span>
       </button>
       <p className="text-center text-[0.85rem] text-muted" aria-live="polite">
@@ -169,6 +170,11 @@ const STATUS: { s: FreeStatus; label: string }[] = [
   { s: "free", label: "Free now" },
   { s: "done", label: "Done for the day" },
 ];
+
+function Art({ src, size }: { src: string; size: number }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={src} alt="" width={size} height={size} className="shrink-0 object-contain drop-shadow-[0_3px_3px_rgba(0,0,0,.25)]" style={{ width: size, height: size }} />;
+}
 
 const at = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -217,15 +223,18 @@ export function NowCard({ now, saveHref }: { now: NowState; saveHref: string | n
       </h2>
 
       {now.meet ? (
-        <p className="display mt-2 text-[1.6rem] leading-tight">
+        <div className="mt-2 flex items-center gap-3">
+        <Art src="/together/meet.webp" size={52} />
+        <p className="display min-w-0 text-[1.6rem] leading-tight">
           {now.meet.days <= 0 ? (
             <>Today you see each other. Enjoy every minute.</>
           ) : (
             <>
-              {now.meet.days} {now.meet.days === 1 ? "day" : "days"} <span className="text-muted">until {now.meet.title.toLowerCase()}</span>
+              {now.meet.days} {now.meet.days === 1 ? "day" : "days"} <span className="text-muted">until {now.meet.title}</span>
             </>
           )}
         </p>
+        </div>
       ) : null}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -274,11 +283,14 @@ export function NowCard({ now, saveHref }: { now: NowState; saveHref: string | n
       {ritual ? (
         <div className="mt-5 border-t border-line pt-5">
           {theirs ? (
-            <p className="mb-3 rounded-[12px] bg-sunk px-4 py-3 text-[0.95rem]">
+            <p className="mb-3 flex items-center gap-3 rounded-[12px] bg-sunk px-4 py-3 text-[0.95rem]">
+              <Art src={ritual === "morning" ? "/together/morning.webp" : "/together/night.webp"} size={44} />
+              <span className="min-w-0">
               <span className="font-semibold">
                 {ritual === "morning" ? "Good morning" : "Good night"} from {partner.display_name}
               </span>
               {theirs.note ? <span className="block text-muted">“{theirs.note}”</span> : null}
+              </span>
             </p>
           ) : null}
           {mineDone ? (
@@ -316,7 +328,7 @@ export function NowCard({ now, saveHref }: { now: NowState; saveHref: string | n
       <div className="mt-5 border-t border-line pt-4">
         {now.dateNight ? (
           <div className="flex items-center gap-3">
-            <Icon name="heart" size={18} className="text-accent-ink" />
+            <Art src="/together/date-night.webp" size={44} />
             <p className="min-w-0 flex-1 text-[0.92rem]" suppressHydrationWarning>
               <span className="font-semibold">Date night</span> {at(now.dateNight.at)}
               {now.dateNight.note ? <span className="block truncate text-muted">{now.dateNight.note}</span> : null}

@@ -1,4 +1,4 @@
-export const PUSH_KINDS = ["invites", "turns", "messages", "daily", "nudges", "notes", "birthdays", "plus", "spotlight", "presence", "together", "reminders", "groups"] as const;
+export const PUSH_KINDS = ["invites", "turns", "messages", "daily", "nudges", "notes", "birthdays", "plus", "spotlight", "together", "reminders", "groups", "presence"] as const;
 export type PushKind = (typeof PUSH_KINDS)[number];
 export const PUSH_LABEL: Record<PushKind, { label: string; description: string }> = {
   invites: { label: "Game invites", description: "When your partner wants to play, or wants a rematch." },

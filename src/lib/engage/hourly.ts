@@ -148,7 +148,7 @@ export async function meetCountdown(now = Date.now()): Promise<number> {
       if (!(await claim(`meet:${c.id}:${days}:${uid}`))) continue;
       const title = String(c.title);
       sent += await notify(uid, "reminders", {
-        title: days === 0 ? "Today's the day" : `${days} ${days === 1 ? "day" : "days"} until ${title.toLowerCase()}`,
+        title: days === 0 ? "Today's the day" : `${days} ${days === 1 ? "day" : "days"} until ${title}`,
         body: days === 0 ? `${title}. Enjoy every minute.` : "Counting down with you.",
         url: `/room/${c.room_id}`,
         tag: `meet-${c.id}`,
