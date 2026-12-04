@@ -29,6 +29,7 @@ export function DailyQuestion({ daily, full = false }: { daily: DailyState; full
       const res = await answerDaily(bundle.room.id, text);
       if (!res.ok) return void toast.error(res.error);
       send("daily:answered", {});
+      window.dispatchEvent(new Event("amah:badge"));
       setText("");
       refreshWhenFree(() => router.refresh());
     });

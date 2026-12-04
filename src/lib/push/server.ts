@@ -2,7 +2,9 @@ import "server-only";
 import webpush from "web-push";
 import { OPERATOR } from "@/lib/legal";
 import { supabaseAdmin } from "@/lib/supabase/server";
-import { type PushKind } from "./types";
+import { PUSH_DAILY_MAX, PUSH_LIMITED, pushOn, type PushKind } from "./types";
+import { waitingCount } from "./badge";
+import { utcDay } from "@/lib/daily/question";
 
 import { withPetName, type Payload } from "./petname";
 import { inQuietHours } from "./quiet";
@@ -44,13 +46,20 @@ export async function notify(userId: string, kind: PushKind, payload: Payload, o
     ]);
     if (!subs?.length) return 0;
     const prefs = (prof?.push_prefs ?? {}) as Partial<Record<PushKind, boolean>>;
-    if (prefs[kind] === false) return 0;
+    if (!pushOn(prefs, kind)) return 0;
     // Quiet hours: nothing buzzes; it's all waiting in the app when they're back.
     if (!opts.evenIfQuiet && inQuietHours(prof?.quiet_start as number | null, prof?.quiet_end as number | null, prof?.time_zone as string | null, new Date())) return 0;
     if (!opts.evenIfHere && here?.seen_at && Date.now() - Date.parse(here.seen_at as string) < HERE_MS) return 0;
 
+    // Reminders and news share a small daily allowance, so nobody is buzzed all day.
+    if (PUSH_LIMITED.has(kind)) {
+      const { data: ok, error } = await admin.rpc("push_take", { p_user: userId, p_day: utcDay(), p_max: PUSH_DAILY_MAX });
+      // If the count can't be checked, send anyway: a missed reminder is worse than one extra.
+      if (!error && ok !== true) return 0;
+    }
+
     webpush.setVapidDetails(`mailto:${OPERATOR.email}`, keys.publicKey, keys.privateKey);
-    const body = JSON.stringify(payload);
+    const body = JSON.stringify({ ...payload, badge: await waitingCount(userId) });
     let sent = 0;
     await Promise.all(
       subs.map(async (s) => {

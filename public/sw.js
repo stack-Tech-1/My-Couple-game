@@ -46,20 +46,22 @@ self.addEventListener("fetch", (event) => {
     );
   }
 });
-/* Push notifications. The payload is JSON: { title, body, url, tag }. */
+/* Push notifications. The payload is JSON: { title, body, url, tag, quiet, actions, room, badge }. */
 
 /** Chat messages each get their own notification (up to this many a chat), so the count goes up. */
 const STACK = 20;
 
 /**
- * The number on the app icon: how many Amah notifications are waiting. iPhone (from the home
- * screen) and computers show it; on Android the launcher counts the notifications itself.
+ * The number on the app icon: everything waiting for this person. The server works it out and
+ * sends it with each notification (and the open app sets it as things are seen). Without one, it
+ * falls back to counting the notifications in the tray. iPhone (from the home screen) and
+ * computers show it; on Android the launcher counts the notifications itself.
  */
-async function updateBadge() {
+async function setBadge(n) {
   try {
-    const n = (await self.registration.getNotifications()).length;
     if (!self.navigator.setAppBadge) return;
-    if (n) await self.navigator.setAppBadge(n);
+    if (typeof n !== "number") n = (await self.registration.getNotifications()).length;
+    if (n > 0) await self.navigator.setAppBadge(n);
     else await self.navigator.clearAppBadge();
   } catch {
     // No badges here.
@@ -76,6 +78,7 @@ self.addEventListener("push", (event) => {
   const title = data.title || "Amah";
   const group = data.tag || "amah";
   const stack = group.startsWith("chat-");
+  const actions = Array.isArray(data.actions) ? data.actions.slice(0, 2) : [];
   event.waitUntil(
     (async () => {
       if (stack) {
@@ -91,16 +94,17 @@ self.addEventListener("push", (event) => {
         renotify: !stack && !!data.tag && !data.quiet,
         icon: "/icons/192",
         badge: "/icons/192",
-        data: { url: data.url || "/room", group },
+        actions: actions.map((a) => ({ action: a.id, title: a.title })),
+        data: { url: data.url || "/room", group, room: data.room || null },
       });
-      await updateBadge();
+      await setBadge(data.badge);
     })(),
   );
 });
 
 /**
  * The app says what's been seen: a chat that's open (its group), or the page you're on (any
- * notification that pointed there). Those go from the tray, and the number goes down.
+ * notification that pointed there). Those go from the tray. It sends the new number too.
  */
 self.addEventListener("message", (event) => {
   const msg = event.data || {};
@@ -118,20 +122,32 @@ self.addEventListener("message", (event) => {
         }
         if ((msg.group && d.group === msg.group) || (msg.path && path === msg.path)) n.close();
       }
-      await updateBadge();
+      if (typeof msg.badge === "number") await setBadge(msg.badge);
     })(),
   );
 });
 
-self.addEventListener("notificationclose", (event) => {
-  event.waitUntil(updateBadge());
-});
-
-/* Tapping a notification: reuse an open Amah window if there is one, else open a new one. */
+/*
+ * Tapping a notification, or one of its buttons:
+ * - "heart": sends a heart back to that room, right from the tray, without opening Amah;
+ * - "later": just closes it;
+ * - anything else: opens its page, reusing an open Amah window if there is one.
+ * Swiping one away leaves the number alone: whatever it was about is still waiting.
+ */
 self.addEventListener("notificationclick", (event) => {
-  event.notification.close();
-  event.waitUntil(updateBadge());
-  const target = new URL(event.notification.data?.url || "/room", self.location.origin).href;
+  const n = event.notification;
+  n.close();
+  const d = n.data || {};
+  if (event.action === "later") return;
+  if (event.action === "heart" && d.room) {
+    event.waitUntil(
+      fetch("/api/push/act", { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ act: "heart", room: d.room }) })
+        .then((res) => (res.ok ? self.registration.showNotification("Heart sent", { body: "They'll feel it.", tag: "heart-sent", icon: "/icons/192", badge: "/icons/192", silent: true, data: { url: "/room/" + d.room, group: "heart-sent" } }) : null))
+        .catch(() => null),
+    );
+    return;
+  }
+  const target = new URL(d.url || "/room", self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((wins) => {
       for (const w of wins) {

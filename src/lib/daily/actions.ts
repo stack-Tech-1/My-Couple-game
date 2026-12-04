@@ -31,7 +31,7 @@ export async function answerDaily(roomId: string, raw: unknown): Promise<ActionR
     const { count } = await supabaseAdmin().from("daily_answers").select("user_id", { count: "exact", head: true }).eq("room_id", roomId).eq("day", day);
     await notifyPartner(roomId, user.id, "daily", (count ?? 0) >= 2
       ? { title: "You've both answered", body: `See what ${name} said about today's question.`, url: `/room/${roomId}`, tag: `daily-${roomId}` }
-      : { title: `${name} answered today's question`, body: "Your turn. Answers stay sealed until you both reply.", url: `/room/${roomId}`, tag: `daily-${roomId}` });
+      : { title: `${name} answered today's question`, body: "Your turn. Answers stay sealed until you both reply.", url: `/room/${roomId}`, tag: `daily-${roomId}`, actions: [{ id: "open", title: "Answer now" }] });
   });
   revalidatePath(`/room/${roomId}`, "layout");
   return { ok: true, data: null };

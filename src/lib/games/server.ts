@@ -247,6 +247,7 @@ export async function createSession(gameId: string, rawConfig: unknown, rematchO
       body: game ? `${game}. Tap to join.` : "Tap to join.",
       url: `/room/${mine.room_id}/play/${created.id}`,
       tag: `invite-${mine.room_id}`,
+      actions: [{ id: "open", title: "Play now" }, { id: "later", title: "Not now" }],
     }, others);
   });
   return created;
@@ -334,6 +335,7 @@ export async function submitMove(sessionId: string, rawMove: unknown): Promise<S
               url: `/room/${initial.room_id}/play/${sessionId}`,
               tag: `game-${sessionId}`,
               quiet: true,
+              actions: [{ id: "open", title: "Play now" }],
             },
             s.players.filter((p) => p !== user.id),
           );

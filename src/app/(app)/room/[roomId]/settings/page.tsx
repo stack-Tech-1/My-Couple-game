@@ -3,7 +3,7 @@ import { getUser } from "@/lib/room/server";
 import { supabaseServer } from "@/lib/supabase/server";
 import { getMyFeedback } from "@/lib/feedback/server";
 import { vapidKeys } from "@/lib/push/server";
-import { PUSH_KINDS, type PushPrefs } from "@/lib/push/types";
+import { PUSH_KINDS, pushOn, type PushPrefs } from "@/lib/push/types";
 import { SettingsView } from "./SettingsView";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -16,6 +16,6 @@ export default async function SettingsPage() {
     vapidKeys(),
   ]);
   const saved = (data?.push_prefs ?? {}) as Partial<PushPrefs>;
-  const pushPrefs = Object.fromEntries(PUSH_KINDS.map((k) => [k, saved[k] !== false])) as PushPrefs;
+  const pushPrefs = Object.fromEntries(PUSH_KINDS.map((k) => [k, pushOn(saved, k)])) as PushPrefs;
   return <SettingsView announcementEmails={data?.announcement_emails !== false} feedback={feedback} push={{ publicKey: keys?.publicKey ?? null, prefs: pushPrefs, quiet: { start: (data?.quiet_start as number | null) ?? null, end: (data?.quiet_end as number | null) ?? null } }} />;
 }

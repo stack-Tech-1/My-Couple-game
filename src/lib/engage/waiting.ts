@@ -41,6 +41,7 @@ export async function remindWaitingMoves(now = Date.now()): Promise<{ reminded: 
         body: `${name} played ${days === 1 ? "yesterday" : `${days} days ago`}. No rush, it'll wait for you.`,
         url: `/room/${g.room_id}/play/${g.id}`,
         tag: `game-${g.id}`,
+        actions: [{ id: "open", title: "Play now" }],
       });
       if (sent) reminded++;
     }

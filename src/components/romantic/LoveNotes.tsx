@@ -142,7 +142,10 @@ function Letter({ note, from, onClose }: { note: Note | null; from: string; onCl
     } else {
       setStage("closed");
       const t = [setTimeout(() => setStage("flap"), 350), setTimeout(() => setStage("rise"), 1000), setTimeout(() => setStage("read"), 1750)];
-      if (!note.opened_at) void openNote(note.id).then(() => router.refresh());
+      if (!note.opened_at) void openNote(note.id).then(() => {
+          router.refresh();
+          window.dispatchEvent(new Event("amah:badge"));
+        });
       return () => t.forEach(clearTimeout);
     }
     if (!note.opened_at) void openNote(note.id).then(() => router.refresh());

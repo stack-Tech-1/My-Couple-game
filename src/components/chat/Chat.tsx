@@ -299,6 +299,8 @@ function ChatInner() {
       if (typeof data === "string") {
         setMyReadAt((t) => later(t, data));
         broadcast("chat:read", { read_at: data });
+        // The number on the app icon goes down too.
+        window.dispatchEvent(new Event("amah:badge"));
       }
     })();
   }, [open, unread, newestFromPartner, roomId, broadcast]);

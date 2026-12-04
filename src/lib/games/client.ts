@@ -30,7 +30,11 @@ async function call<T>(url: string, init?: RequestInit): Promise<T> {
 export const gameApi = {
   snapshot: (id: string) => call<SessionSnapshot>(`/api/sessions/${id}`),
   move: (id: string, move: unknown, expectedVersion: number) =>
-    call<SessionSnapshot>(`/api/sessions/${id}/move`, { method: "POST", body: JSON.stringify({ move, expectedVersion }) }),
+    call<SessionSnapshot>(`/api/sessions/${id}/move`, { method: "POST", body: JSON.stringify({ move, expectedVersion }) }).then((snap) => {
+      // Your move is made: the number on the app icon may go down.
+      window.dispatchEvent(new Event("amah:badge"));
+      return snap;
+    }),
   resign: (id: string) => call<SessionRow>(`/api/sessions/${id}/resign`, { method: "POST" }),
   create: (gameId: string, opts: { config?: Record<string, unknown>; rematchOf?: string; roomId?: string; opponent?: string; opponents?: string[] } = {}) =>
     call<SessionRow>(`/api/sessions`, { method: "POST", body: JSON.stringify({ gameId, ...opts }) }),
