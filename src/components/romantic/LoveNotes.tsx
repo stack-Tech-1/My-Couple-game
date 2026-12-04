@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { refreshWhenFree } from "@/lib/realtime/actionsInFlight";
 import { Button } from "@/design/Button";
 import { Tabs } from "@/design/Tabs";
@@ -30,6 +30,9 @@ function until(iso: string): string {
   if (h >= 2) return `in ${h} hours`;
   return "very soon";
 }
+/** "Open when…" labels for the envelope (any time, not sealed). */
+const OPEN_WHEN = ["Open when you miss me", "Open when you can't sleep", "Open when you've had a bad day", "Open when you need a laugh", "Open when you're proud of yourself"] as const;
+
 const fmtDate = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 export function LoveNotes({ notes }: { notes: NotesState }) {
@@ -90,7 +93,7 @@ function Inbox({ notes, partnerName, onRead }: { notes: NotesState; partnerName:
       {notes.inbox.map((n) => (
         <li key={n.id}>
           <Envelope stationery={n.stationery} sealed={!n.opened_at} onOpen={() => onRead(n)} label={n.opened_at ? "Read again" : "Open your letter"}>
-            <p className="font-semibold">{n.opened_at ? "Opened" : "New letter"}</p>
+            <p className="font-semibold">{n.open_when ? n.open_when : n.opened_at ? "Opened" : "New letter"}</p>
             <p className="line-clamp-1 text-[0.85rem] opacity-80">{n.opened_at ? n.body : `From ${partnerName} · ${fmtDate(n.created_at)}`}</p>
           </Envelope>
         </li>
@@ -168,7 +171,7 @@ function Letter({ note, from, onClose }: { note: Note | null; from: string; onCl
       style={{ background: p.bg, borderColor: p.edge, color: p.ink, zIndex: 10 }}
       animate={{ y: stage === "rise" ? "-55%" : 0 }}
     >
-      <p className="eyebrow opacity-70">{fmtDate(note.created_at)}</p>
+      <p className="eyebrow opacity-70">{note.open_when ? `${note.open_when} · ` : ""}{fmtDate(note.created_at)}</p>
       <p className="display mt-5 whitespace-pre-wrap text-[1.35rem] leading-[1.55]">{note.body}</p>
       {reading ? (
         <>
@@ -225,15 +228,20 @@ function Compose({ partnerName, onSent }: { partnerName: string; onSent: () => v
   const [paper, setPaper] = useState<Stationery>("paper");
   const [seal, setSeal] = useState(false);
   const [when, setWhen] = useState("");
+  const [openWhen, setOpenWhen] = useState<string | null>(null);
+  // From the streak card: this letter also saves yesterday.
+  const saving = useSearchParams().get("save") === "1";
   const [pending, start] = useTransition();
   const p = PAPER[paper];
 
   const submit = () =>
     start(async () => {
-      const res = await sendNote({ body, stationery: paper, unlockAt: seal && when ? new Date(when).toISOString() : null });
+      const res = await sendNote({ body, stationery: paper, unlockAt: seal && when ? new Date(when).toISOString() : null, openWhen, saveStreak: saving });
       if (!res.ok) return void toast.error(res.error);
       send("notes:changed", {});
-      toast.success(seal ? "Sealed and delivered." : "Delivered.", seal ? `${partnerName} can open it ${until(new Date(when).toISOString())}.` : undefined);
+      if (res.data.saved) toast.success("Delivered, and your streak is saved.", "Yesterday counts. You can do this once a month.");
+      else toast.success(seal ? "Sealed and delivered." : "Delivered.", seal ? `${partnerName} can open it ${until(new Date(when).toISOString())}.` : undefined);
+      setOpenWhen(null);
       setBody("");
       setSeal(false);
       router.refresh();
@@ -262,6 +270,14 @@ function Compose({ partnerName, onSent }: { partnerName: string; onSent: () => v
           <button key={k} type="button" role="radio" aria-checked={paper === k} onClick={() => setPaper(k)} className={cn("flex items-center gap-2 rounded-full border-[1.5px] py-1.5 pl-1.5 pr-3 text-[0.85rem] font-semibold", paper === k ? "border-line-strong" : "border-line")}>
             <span className="h-6 w-6 rounded-full border" style={{ background: PAPER[k].bg, borderColor: PAPER[k].edge }} />
             {PAPER[k].label}
+          </button>
+        ))}
+      </div>
+      {saving ? <p className="rounded-[12px] bg-sunk px-4 py-3 text-[0.9rem]">Sending this letter also saves yesterday for your streak.</p> : null}
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Open when">
+        {OPEN_WHEN.map((w) => (
+          <button key={w} type="button" role="radio" aria-checked={openWhen === w} onClick={() => setOpenWhen(openWhen === w ? null : w)} className={cn("rounded-full border-[1.5px] px-3 py-1.5 text-[0.82rem] font-semibold", openWhen === w ? "border-line-strong bg-sunk" : "border-line")}>
+            {w}
           </button>
         ))}
       </div>

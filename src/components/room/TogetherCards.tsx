@@ -61,6 +61,7 @@ export function TogetherCard({ countdowns }: { countdowns: Countdown[] }) {
   const [date, setDate] = useState(since ?? "");
   const [title, setTitle] = useState("");
   const [on, setOn] = useState("");
+  const [meet, setMeet] = useState(false);
   const anniversary = since ? isAnniversary(since) : null;
   const today = new Date().toISOString().slice(0, 10);
 
@@ -76,9 +77,10 @@ export function TogetherCard({ countdowns }: { countdowns: Countdown[] }) {
   }
   function add(e: FormEvent) {
     e.preventDefault();
-    cd.run(() => addCountdown(title, on), () => {
+    cd.run(() => addCountdown(title, on, meet), () => {
       setTitle("");
       setOn("");
+      setMeet(false);
     });
   }
 
@@ -126,7 +128,10 @@ export function TogetherCard({ countdowns }: { countdowns: Countdown[] }) {
                     <span className="text-[0.55rem] font-semibold uppercase">{n === 1 ? "day" : "days"}</span>
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-semibold">{c.title}</span>
+                    <span className="block truncate font-semibold">
+                      {c.title}
+                      {c.meet ? <span className="ml-2 rounded-full bg-sunk px-2 py-0.5 text-[0.7rem] font-bold text-muted">We meet</span> : null}
+                    </span>
                     <span className="block text-[0.78rem] text-muted">{when(n)}</span>
                   </span>
                   <button type="button" onClick={() => cd.run(() => removeCountdown(c.id))} aria-label={`Remove countdown: ${c.title}`} className="flex h-8 w-8 items-center justify-center rounded-full text-muted hover:bg-sunk hover:text-fg">
@@ -151,6 +156,10 @@ export function TogetherCard({ countdowns }: { countdowns: Countdown[] }) {
           <Button type="submit" size="sm" variant="outline" loading={cd.pending} className="h-11">
             Add
           </Button>
+          <label className="flex w-full items-center gap-2 text-[0.85rem]">
+            <input type="checkbox" checked={meet} onChange={(e) => setMeet(e.target.checked)} className="h-4 w-4 accent-[var(--accent)]" />
+            This is when we next see each other (it shows big on your home)
+          </label>
         </form>
       </div>
     </section>

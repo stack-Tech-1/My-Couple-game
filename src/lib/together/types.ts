@@ -11,7 +11,8 @@ export const MOODS = [
 export type MoodKey = (typeof MOODS)[number]["key"];
 export const moodInfo = (k: string) => MOODS.find((m) => m.key === k);
 
-export type Countdown = { id: string; title: string; on_date: string };
+/** meet: the countdown to the next time you see each other (one per room, shown big on home). */
+export type Countdown = { id: string; title: string; on_date: string; meet?: boolean };
 export type Mood = { user_id: string; mood: MoodKey; note: string | null };
 export type ChallengeState = { id: string; challenge_id: string; started_on: string; today: number; checks: { day: number; user_id: string }[] } | null;
 export type TogetherState = { countdowns: Countdown[]; moods: Mood[]; challenge: ChallengeState };

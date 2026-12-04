@@ -8,7 +8,7 @@ export async function getTogether(roomId: string): Promise<TogetherState> {
   const supabase = await supabaseServer();
   const today = utcToday();
   const [{ data: cds }, { data: moods }, { data: ch }] = await Promise.all([
-    supabase.from("countdowns").select("id, title, on_date").eq("room_id", roomId).gte("on_date", today).order("on_date").limit(5),
+    supabase.from("countdowns").select("id, title, on_date, meet").eq("room_id", roomId).gte("on_date", today).order("on_date").limit(5),
     supabase.from("moods").select("user_id, mood, note").eq("room_id", roomId).eq("day", today),
     supabase.from("room_challenges").select("id, challenge_id, started_on").eq("room_id", roomId).is("ended_at", null).maybeSingle(),
   ]);

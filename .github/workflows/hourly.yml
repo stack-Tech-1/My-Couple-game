@@ -1,0 +1,20 @@
+# Amah's hourly job: evening streak nudges, date night reminders, unsealed letters, the meeting
+# countdown and old quick games (src/app/api/cron/hourly). Vercel's free plan only runs jobs once a
+# day, so GitHub calls it instead. Needs the repository secret CRON_SECRET (the same value as in
+# Vercel). It only ever calls the live site.
+name: Hourly job
+on:
+  schedule:
+    - cron: "5 * * * *"
+  workflow_dispatch:
+jobs:
+  call:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call the hourly job
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET is not set"; exit 1; fi
+          curl -fsS --max-time 90 -H "Authorization: Bearer $CRON_SECRET" https://playamah.app/api/cron/hourly

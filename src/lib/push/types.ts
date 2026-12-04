@@ -1,4 +1,4 @@
-export const PUSH_KINDS = ["invites", "turns", "messages", "daily", "nudges", "notes", "birthdays", "plus", "spotlight", "presence"] as const;
+export const PUSH_KINDS = ["invites", "turns", "messages", "daily", "nudges", "notes", "birthdays", "plus", "spotlight", "presence", "together", "reminders"] as const;
 export type PushKind = (typeof PUSH_KINDS)[number];
 export const PUSH_LABEL: Record<PushKind, { label: string; description: string }> = {
   invites: { label: "Game invites", description: "When your partner wants to play, or wants a rematch." },
@@ -10,6 +10,8 @@ export const PUSH_LABEL: Record<PushKind, { label: string; description: string }
   birthdays: { label: "Birthdays", description: "A heads-up three days before someone in your rooms has a birthday, and on the day." },
   plus: { label: "Amah Plus", description: "When a friend gives you Plus, and a reminder before yours runs out." },
   spotlight: { label: "Couple and Gang of the Week", description: "When you're in the running, so you can say whether to be shown, and when you win." },
+  together: { label: "Together", description: "When your partner is free, sends a heartbeat, or says good morning or good night." },
+  reminders: { label: "Reminders", description: "Your streak in the evening, date night an hour before, a letter that just unsealed, and the days until you meet." },
   presence: { label: "They just opened Amah", description: "When your partner opens Amah after a while away. At most once every few hours." },
 };
 export type PushPrefs = Record<PushKind, boolean>;
@@ -26,6 +28,6 @@ export function pushOn(saved: Partial<Record<PushKind, boolean>>, kind: PushKind
  * Kinds that count towards the daily allowance: reminders and news, not things a person did for you
  * just now (messages, moves, invites, nudges, letters), which always come through.
  */
-export const PUSH_LIMITED: ReadonlySet<PushKind> = new Set<PushKind>(["daily", "birthdays", "plus", "spotlight", "presence"]);
+export const PUSH_LIMITED: ReadonlySet<PushKind> = new Set<PushKind>(["daily", "birthdays", "plus", "spotlight", "presence", "reminders"]);
 /** The most limited notifications one person gets in a day. */
 export const PUSH_DAILY_MAX = 4;

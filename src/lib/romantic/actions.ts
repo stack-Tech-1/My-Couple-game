@@ -8,6 +8,7 @@ import { getMyRoom } from "@/lib/room/server";
 import type { ActionResult } from "@/lib/room/types";
 import { after } from "next/server";
 import { notifyPartner } from "@/lib/push/server";
+import { saveStreak } from "@/lib/together/streak-save";
 
 const fail = (e: unknown): { ok: false; error: string } => ({ ok: false, error: friendlyError(e) });
 const issue = (e: z.ZodError) => e.issues[0]?.message ?? "That didn't look right.";
@@ -23,9 +24,13 @@ const noteSchema = z.object({
   body: z.string().trim().min(1, "A blank page is romantic, but say something.").max(4000, "That's a novel. Keep it under 4,000 characters."),
   stationery: z.enum(["paper", "wine", "sage", "brass"]),
   unlockAt: z.iso.datetime({ offset: true }).nullable(),
+  /** "Open when you miss me": shown on the envelope. */
+  openWhen: z.string().trim().max(60, "Keep it under 60 characters.").nullable().optional(),
+  /** Also save yesterday for the streak (once a month, if missing it ended the streak). */
+  saveStreak: z.boolean().optional(),
 });
 
-export async function sendNote(input: unknown): Promise<ActionResult> {
+export async function sendNote(input: unknown): Promise<ActionResult<{ saved: boolean }>> {
   const parsed = noteSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: issue(parsed.error) };
   const unlock = parsed.data.unlockAt ? new Date(parsed.data.unlockAt) : null;
@@ -41,16 +46,18 @@ export async function sendNote(input: unknown): Promise<ActionResult> {
       body: parsed.data.body,
       stationery: parsed.data.stationery,
       unlock_at: unlock?.toISOString() ?? null,
+      open_when: parsed.data.openWhen || null,
     });
     if (error) return fail(error);
+    const saved = parsed.data.saveStreak ? await saveStreak(roomId, me) : false;
     const name = bundle.me.profile.display_name || "Your partner";
     after(() =>
       notifyPartner(roomId, me, "notes", unlock
-        ? { title: `${name} sealed a letter for you`, body: "It opens on a special day. No peeking.", url: `/room/${roomId}/games/love-notes`, tag: `note-${roomId}` }
-        : { title: `A letter from ${name}`, body: "Open it in Amah.", url: `/room/${roomId}/games/love-notes`, tag: `note-${roomId}` }),
+        ? { title: `${name} sealed a letter for you`, body: parsed.data.openWhen ? `${parsed.data.openWhen}. It opens on a special day.` : "It opens on a special day. No peeking.", url: `/room/${roomId}/games/love-notes`, tag: `note-${roomId}` }
+        : { title: `A letter from ${name}`, body: parsed.data.openWhen ? `${parsed.data.openWhen}.` : "Open it in Amah.", url: `/room/${roomId}/games/love-notes`, tag: `note-${roomId}` }),
     );
     revalidatePath(`/room/${roomId}`, "layout");
-    return { ok: true, data: null };
+    return { ok: true, data: { saved } };
   } catch (e) {
     return fail(e);
   }

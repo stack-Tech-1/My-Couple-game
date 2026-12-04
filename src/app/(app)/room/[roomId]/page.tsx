@@ -13,7 +13,12 @@ import { Birthdays } from "@/components/room/Birthdays";
 import { InstallPrompt } from "@/components/room/InstallPrompt";
 import { NotifyPrompt } from "@/components/room/NotifyPrompt";
 import { vapidKeys } from "@/lib/push/server";
-import { getLastWeek, getProgress } from "@/lib/progress/server";
+import { getLastMonth, getLastWeek, getProgress } from "@/lib/progress/server";
+import { getNow } from "@/lib/together/now";
+import { canSaveStreak } from "@/lib/together/streak-save";
+import { NowCard } from "@/components/room/NowCard";
+import { MonthRecap } from "@/components/room/MonthRecap";
+import { StreakMilestone } from "@/components/room/StreakMilestone";
 import { UsPanel } from "@/components/room/UsPanel";
 import { WeeklyRecap } from "@/components/room/WeeklyRecap";
 import { getTogether } from "@/lib/together/server";
@@ -36,7 +41,7 @@ export default async function RoomHome({ params }: { params: Promise<{ roomId: s
   const bundle = await getRoom(roomId);
   if (!bundle) return null;
   if (bundle.room.kind === "friends") return <FriendRoomHome roomId={roomId} />;
-  const [moments, board, active, daily, keys, progress, week, together, checklist, today] = await Promise.all([
+  const [moments, board, active, daily, keys, progress, week, together, checklist, today, now, month, canSave] = await Promise.all([
     getRecentMoments(roomId),
     scoreboard(roomId),
     activeSessions(roomId),
@@ -47,6 +52,9 @@ export default async function RoomHome({ params }: { params: Promise<{ roomId: s
     bundle.partner ? getTogether(roomId) : Promise.resolve(null),
     startChecklist(bundle),
     bundle.partner ? getToday(bundle) : Promise.resolve(null),
+    getNow(bundle),
+    bundle.partner ? getLastMonth(roomId) : Promise.resolve(null),
+    bundle.partner ? canSaveStreak(roomId) : Promise.resolve(null),
   ]);
   const mine = board.totals[bundle.me.profile.id] ?? 0;
   const theirs = bundle.partner ? (board.totals[bundle.partner.profile.id] ?? 0) : 0;
@@ -74,6 +82,12 @@ export default async function RoomHome({ params }: { params: Promise<{ roomId: s
       <GettingStarted roomId={roomId} items={checklist} />
       <WelcomeTour />
       <ActiveGames sessions={active} />
+      {now ? (
+        <div className="mt-8">
+          <NowCard now={now} saveHref={canSave && !now.savedThisMonth ? `/room/${roomId}/games/love-notes?save=1` : null} />
+        </div>
+      ) : null}
+      {progress ? <StreakMilestone roomId={roomId} streak={progress.streak} /> : null}
       {paired && today ? (
         <div className="mt-8">
           <TodayCard roomId={roomId} today={today} streak={progress?.streak ?? 0} restUsed={!!progress?.rest_used} week={progress?.week} />
@@ -88,6 +102,7 @@ export default async function RoomHome({ params }: { params: Promise<{ roomId: s
           {paired ? <SoloHomeCard big={false} /> : null}
           {progress ? <UsPanel roomId={roomId} stats={progress} /> : null}
           {together ? <ChallengeCard challenge={together.challenge} /> : null}
+          {month ? <MonthRecap month={month} /> : null}
           {week ? <WeeklyRecap week={week} /> : null}
         </div>
         <div className="flex flex-col gap-6 lg:self-start">

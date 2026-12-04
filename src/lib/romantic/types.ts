@@ -1,4 +1,4 @@
-export type Note = { id: string; author_id: string; recipient_id: string; body: string; stationery: Stationery; unlock_at: string | null; opened_at: string | null; created_at: string };
+export type Note = { id: string; author_id: string; recipient_id: string; body: string; stationery: Stationery; unlock_at: string | null; opened_at: string | null; created_at: string; open_when?: string | null };
 export type SealedNote = { id: string; author_id: string; stationery: Stationery; unlock_at: string; created_at: string };
 export type Stationery = "paper" | "wine" | "sage" | "brass";
 export type NotesState = { inbox: Note[]; sealed: SealedNote[]; sent: Note[] };
