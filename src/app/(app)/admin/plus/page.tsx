@@ -1,5 +1,5 @@
 import { plusAdminData } from "@/lib/plus/admin";
-import { PLANS, naira } from "@/lib/plus/plans";
+import { PLANS, TRIAL_DAYS, naira } from "@/lib/plus/plans";
 import { BarList, ColumnChart } from "@/components/admin/Charts";
 import { LaunchControl, PlusPersonTools, RefundButton } from "@/components/admin/PlusAdminTools";
 import { cn } from "@/lib/cn";
@@ -111,6 +111,39 @@ export default async function AdminPlus({ searchParams }: { searchParams: Promis
           <p className="text-muted">{q ? "No payments match." : "No payments yet."}</p>
         )}
         <p className="mt-3 text-[0.8rem] text-muted">Refund rule from the Terms: within 7 days of paying and fewer than 3 Plus games played since. One-off passes and gifts aren&apos;t refundable.</p>
+      </Card>
+
+      <Card title="Free trials" note={`The latest 50 people to start the ${TRIAL_DAYS}-day trial: ${d.trials.started} in all, ${d.trials.converted} went on to pay.`} className="mt-6" id="trials">
+        {d.trialList.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[620px] text-left text-[0.85rem]">
+              <caption className="sr-only">Free trials</caption>
+              <thead className="text-muted">
+                <tr>
+                  <th className="py-1.5 font-semibold">Started</th>
+                  <th className="py-1.5 font-semibold">Who</th>
+                  <th className="py-1.5 font-semibold">Ends</th>
+                  <th className="py-1.5 font-semibold">Now</th>
+                </tr>
+              </thead>
+              <tbody>
+                {d.trialList.map((t, i) => (
+                  <tr key={`${t.userId ?? "gone"}-${i}`} className="border-t border-line align-top">
+                    <td className="py-2 pr-3 whitespace-nowrap">{day(t.startedAt)}</td>
+                    <td className="py-2 pr-3">
+                      {t.userId ? (t.name ?? "No name yet") : "Deleted account"}
+                      {t.email ? <span className="block text-[0.78rem] text-muted">{t.email}</span> : null}
+                    </td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{t.endsAt ? day(t.endsAt) : "-"}</td>
+                    <td className={cn("py-2 pr-3 font-semibold", t.state === "paid" ? "text-[#1f7a4a]" : t.state === "on" ? "text-fg" : "text-muted")}>{t.state === "paid" ? "Paid" : t.state === "on" ? "On trial" : "Ended, didn't pay"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <p className="text-muted">No trials yet.</p>
+        )}
       </Card>
 
       <Card title="Someone's Plus" note="Look someone up to see their Plus, give them some (a thank-you, or to fix a payment problem), or end a seat." className="mt-6" id="person">

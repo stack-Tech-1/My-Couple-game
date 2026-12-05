@@ -60,6 +60,8 @@ export type PlusAdminData = {
   byPlan: { plan: PlanId; count: number; naira: number }[];
   daily: { d: string; v: number }[];
   payments: AdminPayment[];
+  /** The latest 50 free trials. */
+  trialList: AdminTrial[];
   leaving: { reason: LeaveReason; label: string; couple: number; friends: number; last30: number }[];
 };
 
@@ -130,7 +132,39 @@ export async function plusAdminData(search?: string): Promise<PlusAdminData> {
     };
   });
 
-  return { config, people, revenue, renewing, trials, byPlan, daily, payments: await recentPayments(search), leaving };
+  const [payments, trialList] = await Promise.all([recentPayments(search), recentTrials(payers)]);
+  return { config, people, revenue, renewing, trials, byPlan, daily, payments, trialList, leaving };
+}
+
+export type AdminTrial = { userId: string | null; name: string | null; email: string | null; startedAt: string; endsAt: string | null; state: "on" | "ended" | "paid" };
+
+/** The latest free trials: who, when it ends, and whether it ran out or turned into a payment. */
+async function recentTrials(payers: Set<string>): Promise<AdminTrial[]> {
+  const admin = supabaseAdmin();
+  const { data } = await admin.from("plus_trials").select("user_id, started_at").order("started_at", { ascending: false }).limit(50);
+  const rows = (data ?? []) as { user_id: string | null; started_at: string }[];
+  const ids = [...new Set(rows.map((r) => r.user_id).filter((x): x is string => !!x))];
+  if (!ids.length) return rows.map((r) => ({ userId: null, name: null, email: null, startedAt: r.started_at, endsAt: null, state: "ended" }));
+  const [{ data: profiles }, { data: seats }, emails] = await Promise.all([
+    admin.from("profiles").select("id, display_name").in("id", ids),
+    admin.from("plus_seats").select("user_id, ends_at, revoked_at").eq("source", "trial").in("user_id", ids),
+    Promise.all(ids.map(async (id) => [id, (await admin.auth.admin.getUserById(id)).data.user?.email ?? null] as const)),
+  ]);
+  const emailOf = new Map(emails);
+  const now = Date.now();
+  return rows.map((r) => {
+    const seat = (seats ?? []).filter((s) => s.user_id === r.user_id).sort((a, b) => Date.parse(b.ends_at as string) - Date.parse(a.ends_at as string))[0];
+    const endsAt = (seat?.ends_at as string | undefined) ?? null;
+    const running = !!seat && !seat.revoked_at && !!endsAt && Date.parse(endsAt) > now;
+    return {
+      userId: r.user_id,
+      name: ((profiles ?? []).find((p) => p.id === r.user_id)?.display_name as string | undefined) ?? null,
+      email: r.user_id ? (emailOf.get(r.user_id) ?? null) : null,
+      startedAt: r.started_at,
+      endsAt,
+      state: r.user_id && payers.has(r.user_id) ? "paid" : running ? "on" : "ended",
+    };
+  });
 }
 
 /** The latest payments, or the ones matching a reference or the payer's email. */
