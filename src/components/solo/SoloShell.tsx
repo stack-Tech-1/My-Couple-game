@@ -16,7 +16,12 @@ import { OutOfPlays, PlaysLeft } from "@/components/plus/OutOfPlays";
 import { useSoloLimits } from "./SoloLimits";
 import { Modal } from "@/design/Modal";
 import { PosterStudio } from "@/components/poster/PosterStudio";
-import { posterFromSolo } from "@/lib/poster/fromResult";
+import { posterFromSolo, SOLO_SCENES } from "@/lib/poster/fromResult";
+import { cn } from "@/lib/cn";
+import { FullScreenButton, FullScreenFrame, surfaceFor, useFullScreen } from "@/components/game/FullScreen";
+
+/** Solo games with their own full screen already (sideways, sized for it). */
+const OWN_FULL_SCREEN = new Set(["mama-put", "tank-clash"]);
 import { BackButton } from "@/design/BackButton";
 import { ResultPop } from "@/design/ResultPop";
 import { useRouter } from "next/navigation";
@@ -278,6 +283,11 @@ export function SoloShell<S>({
   // Midnight came while the waiting screen was up: start a fresh game.
   const reopen = useCallback(() => void begin(), [begin]);
 
+  // Full screen: on its own scene where it has one, a bot game on its board game's table, else its print.
+  const full = useFullScreen(!OWN_FULL_SCREEN.has(gameId));
+  const scene = SOLO_SCENES[gameId];
+  const surface = scene ? { kind: "picture" as const, src: scene.art, dim: 0.25 } : surfaceFor(game.base ?? gameId, game.look);
+
   async function share() {
     if (!result) return;
     // Every game but Puzzle gets the poster studio. Puzzle's poster shows the place photo with
@@ -316,7 +326,8 @@ export function SoloShell<S>({
           }}
         />
         {phase === "playing" ? (
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
+            {!OWN_FULL_SCREEN.has(gameId) ? <FullScreenButton onClick={full.enter} className="glass" /> : null}
             {hasTour ? (
               <button type="button" onClick={() => setTouring(true)} className="glass rounded-full px-4 py-2 text-[0.9rem] font-semibold">
                 How to play
@@ -345,7 +356,17 @@ export function SoloShell<S>({
       ) : null}
 
       {phase === "playing" || phase === "done" ? (
-        <div className="relative mt-4" key={round}>
+        <FullScreenFrame
+          on={full.on}
+          title={game.name}
+          surface={surface}
+          onExit={full.exit}
+          actions={[
+            ...(hasTour && phase === "playing" ? [{ icon: "info" as const, label: "How to play", onClick: () => setTouring(true) }] : []),
+            ...(phase === "playing" ? [{ icon: userPaused ? ("play" as const) : ("pause" as const), label: userPaused ? "Resume" : "Pause", onClick: () => setUserPaused((p) => !p), pressed: userPaused }] : []),
+          ]}
+        >
+        <div className={cn("relative", full.on ? "p-3" : "mt-4")} key={round}>
           {children(api)}
           {userPaused && phase === "playing" ? (
             <div className="absolute inset-0 z-10 flex items-center justify-center rounded-[24px] bg-[rgba(28,20,22,.55)] backdrop-blur-sm">
@@ -353,6 +374,7 @@ export function SoloShell<S>({
             </div>
           ) : null}
         </div>
+        </FullScreenFrame>
       ) : null}
 
       {phase === "done" && result && doneView ? (

@@ -18,6 +18,8 @@ import { useRoom } from "@/lib/realtime/RoomProvider";
 import { supabaseBrowser } from "@/lib/supabase/browser";
 import { playSound } from "@/lib/sound";
 import { ResultSheet } from "./ResultSheet";
+import { FullScreenButton, FullScreenFrame, surfaceFor, useChatUnread, useFullScreen } from "./FullScreen";
+import { lookFor } from "@/games/look";
 import { GameTour, useReaders, useTourDue } from "./GameTour";
 import { Rules } from "./Rules";
 import { tourFor } from "@/games/tours";
@@ -237,6 +239,10 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
     [send, on, sessionId],
   );
 
+  // Full screen (not After Dark, which keeps its own room). Remembered on this phone.
+  const full = useFullScreen(meta?.category !== "spicy");
+  const unread = useChatUnread();
+
   async function doResign() {
     setResignOpen(false);
     try {
@@ -271,13 +277,16 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
             </button>
           ) : null}
         </div>
-        {session.status === "active" ? (
-          <Button variant="ghost" size="sm" onClick={() => setResignOpen(true)}>
-            {meta.category === "competitive" ? "Resign" : "End"}
-          </Button>
-        ) : (
-          <span className="w-[72px]" />
-        )}
+        <div className="flex items-center gap-1">
+          {meta.category !== "spicy" ? <FullScreenButton onClick={full.enter} /> : null}
+          {session.status === "active" ? (
+            <Button variant="ghost" size="sm" onClick={() => setResignOpen(true)}>
+              {meta.category === "competitive" ? "Resign" : "End"}
+            </Button>
+          ) : (
+            <span className="w-[32px]" />
+          )}
+        </div>
       </div>
 
       {readers.length && session.status === "active" ? (
@@ -286,10 +295,22 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
           {readers.map((id) => names[id] ?? "Someone").join(" and ")} {readers.length > 1 ? "are" : "is"} reading how to play…
         </p>
       ) : null}
+      <FullScreenFrame
+        on={full.on}
+        title={meta.name}
+        surface={surfaceFor(session.game_id, lookFor(session.game_id, meta.category))}
+        onExit={full.exit}
+        chat={{ unread }}
+        actions={[
+          ...(rules ? [{ icon: "info" as const, label: "How to play", onClick: () => setRulesOpen(true) }] : []),
+          ...(session.status === "active" ? [{ icon: "flag" as const, label: meta.category === "competitive" ? "Resign" : "End the game", onClick: () => setResignOpen(true) }] : []),
+        ]}
+      >
       <div className={cn("@container", meta.category !== "spicy" && "glass rounded-[28px] px-3 py-5 sm:px-6 sm:py-8")}>
       {/* A finished After Dark game leaves no card on the screen. */}
       {spicy && session.status !== "active" ? null : <Component view={view} me={me} partner={partner} names={names} sendMove={sendMove} pending={pending} broadcast={broadcast} sound={sound} clock={clock} sessionId={sessionId} soundOn={soundOn} />}
       </div>
+      </FullScreenFrame>
 
       {session.status !== "active" ? <ResultSheet session={session} me={me} names={names} view={view} /> : null}
 
