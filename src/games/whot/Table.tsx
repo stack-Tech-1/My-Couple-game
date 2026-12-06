@@ -120,7 +120,8 @@ export function WhotTable({ view, me, names, sendMove, pending, sound }: GamePro
       : `${nameOf(view.turn)}'s turn…`;
 
   return (
-    <LayoutGroup>
+    // One group per seat: two tables on one screen (the dev sandbox) mustn't share card animations.
+    <LayoutGroup id={`whot-${me}`}>
       <div className="mx-auto flex w-full max-w-[680px] flex-col gap-6">
         {/* Everyone else's hands (groups): seats in play order, whoever's turn it is lit up */}
         {group ? (

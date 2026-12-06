@@ -104,7 +104,11 @@ export function Sandbox({ gameId }: { gameId: string }) {
         <Button size="sm" variant="outline" onClick={reset}>New game</Button>
       </div>
       <div className="grid gap-10 lg:grid-cols-2">
-        {PLAYERS.map((p) => (
+        {/* ?seat=0 or ?seat=1: just one seat, as a real game shows it. */}
+        {PLAYERS.filter((_, i) => {
+          const only = typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("seat") : null;
+          return only === null || Number(only) === i;
+        }).map((p) => (
           <section key={p} data-seat={NAMES[p]} className="@container rounded-[18px] border border-line p-4">
             <p className="eyebrow mb-4 text-muted">Seat: {NAMES[p]}</p>
             <Component
