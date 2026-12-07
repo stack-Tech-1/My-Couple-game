@@ -156,3 +156,27 @@ export async function sendFeedbackReplyEmail(to: Recipient, reply: string): Prom
     t.close();
   }
 }
+
+/**
+ * A personal reminder (e.g. "your room is still waiting"): one person, in the announcement look,
+ * with the one-click unsubscribe. Callers only send to people who haven't opted out.
+ */
+export async function sendReminderEmail(to: Recipient, e: { title: string; body: string; link: { url: string; label: string } }): Promise<boolean> {
+  if (!emailConfigured()) return false;
+  const site = siteUrl();
+  const { subject, html, text } = renderAnnouncement({ name: to.display_name, title: e.title, body: e.body, tone: "info", link: e.link, siteUrl: site, unsubscribeUrl: unsubscribeUrl(to.id) });
+  const t = transport();
+  try {
+    await t.sendMail({
+      from: from(),
+      to: to.email,
+      subject,
+      html,
+      text,
+      headers: { "List-Unsubscribe": `<${oneClickUrl(to.id)}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+    });
+    return true;
+  } finally {
+    t.close();
+  }
+}

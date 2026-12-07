@@ -12,6 +12,8 @@ import { FRIEND_ROOM_SIZE, MAX_FRIEND_ROOMS } from "@/lib/room/types";
 import { lackingPlus } from "@/lib/plus/server";
 import { FREE_LIMITS } from "@/lib/plus/plans";
 import { formatScore, soloGame } from "./catalog";
+import { inviteUrl } from "@/lib/invite/messages";
+import { waitingCoupleRoom } from "@/lib/invite/server";
 
 async function limited(uid: string, action: string, max: number, windowSeconds: number) {
   const { data } = await supabaseAdmin().rpc("server_rate_limit", { uid, action, max_hits: max, window_seconds: windowSeconds });
@@ -28,6 +30,8 @@ export type ChallengeOptions = {
   canStartRoom: boolean;
   /** Why not, when it doesn't. */
   startRoomNote: string | null;
+  /** My couple room is still waiting for my person: a dare can travel with its invite. */
+  waiting: boolean;
 };
 
 /** Who I can challenge, and where someone new could land. Only choices that fit are offered. */
@@ -59,6 +63,7 @@ export async function challengeOptions(): Promise<ActionResult<ChallengeOptions>
       people: (profiles ?? []).map((p) => ({ id: p.id as string, name: p.display_name as string, avatar_key: p.avatar_key as string, avatar_hue: p.avatar_hue as number })),
       rooms: roomOptions,
       canStartRoom,
+      waiting: !!(await waitingCoupleRoom(user.id)),
       startRoomNote: canStartRoom ? null : plus ? `You're in ${MAX_FRIEND_ROOMS} friend rooms, the most anyone can be in.` : "The free plan includes one friend room. Amah Plus lets you be in up to five.",
     },
   };
@@ -69,7 +74,7 @@ const sendInput = z.object({
   /** Someone in my rooms. */
   to: z.uuid().optional(),
   /** A link for someone new: one of my friend rooms, or "new". */
-  room: z.union([z.uuid(), z.literal("new")]).optional(),
+  room: z.union([z.uuid(), z.literal("new"), z.literal("invite")]).optional(),
 });
 
 /** Challenge someone to beat a score. Free for everyone. */
@@ -87,7 +92,13 @@ export async function sendChallenge(raw: unknown): Promise<ActionResult<{ token:
 
   let toUser: string | null = null;
   let roomId: string | null = null;
-  if (p.data.to) {
+  let inviteCode: string | null = null;
+  if (p.data.room === "invite") {
+    // A dare for my person, riding on my couple room's invite: they join that room, then play.
+    const waiting = await waitingCoupleRoom(user.id);
+    if (!waiting) return { ok: false, error: "Your person is already in your room. Challenge them directly." };
+    inviteCode = waiting.code;
+  } else if (p.data.to) {
     const opts = await challengeOptions();
     if (!opts.ok || !opts.data.people.some((x) => x.id === p.data.to)) return { ok: false, error: "You can challenge people in your rooms." };
     toUser = p.data.to;
@@ -124,8 +135,9 @@ export async function sendChallenge(raw: unknown): Promise<ActionResult<{ token:
   if (toUser) {
     await notify(toUser, "invites", { title: `${me} challenged you`, body: `Beat ${target} in ${game.name}.`, url: `/solo/${game.id}?challenge=${token}`, tag: `challenge-${token}` }, { evenIfHere: true });
   }
-  const url = toUser ? `${siteUrl()}/solo/${game.id}?challenge=${token}` : `${siteUrl()}/c/${token}`;
-  return { ok: true, data: { token, url, text: `${me} scored ${target} in ${game.name} on Amah. Think you can beat it?` } };
+  const url = toUser ? `${siteUrl()}/solo/${game.id}?challenge=${token}` : inviteCode ? inviteUrl(siteUrl(), inviteCode, token) : `${siteUrl()}/c/${token}`;
+  if (inviteCode) await admin.from("rooms").update({ invite_sent_at: new Date().toISOString() }).eq("invite_code", inviteCode).is("invite_sent_at", null);
+  return { ok: true, data: { token, url, text: inviteCode ? `I scored ${target} in ${game.name} on Amah. Bet you can't beat it. Come and try:` : `${me} scored ${target} in ${game.name} on Amah. Think you can beat it?` } };
 }
 
 /**

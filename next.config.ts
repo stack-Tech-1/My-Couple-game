@@ -6,6 +6,8 @@ const nextConfig: NextConfig = {
   // Files read from disk at request time: the share poster's fonts, and the Spell Am dictionary.
   outputFileTracingIncludes: {
     "/room/[roomId]/poster": ["./assets/fonts/*.ttf"],
+    // An invite's link preview.
+    "/i/[code]/card": ["./assets/fonts/*.ttf"],
     "/api/sessions/[id]/move": ["./assets/words/*.txt"],
     // Ọ̀rọ̀ of the Day checks guesses against the same dictionary (server action on this page).
     "/solo/[game]": ["./assets/words/*.txt"],

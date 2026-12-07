@@ -1,4 +1,4 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { getStats } from "@/lib/admin/server";
 import { deletionTotals } from "@/lib/safety/server";
 import { gameMeta } from "@/games/catalog";
@@ -6,6 +6,9 @@ import { BarList, ColumnChart, RetentionGrid, TrendChart } from "@/components/ad
 import { compact } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { NewFeatureNumbers } from "@/components/admin/NewFeatureNumbers";
+import { WaitingCatchup } from "@/components/admin/WaitingCatchup";
+import { inviteFunnel } from "@/lib/invite/admin";
+import { reminderEmail } from "@/lib/invite/reminder-copy";
 
 const RANGES = [7, 30, 90] as const;
 
@@ -32,14 +35,15 @@ function Card({ title, note, children, className }: { title?: string; note?: str
 export default async function AdminOverview({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const { days: raw } = await searchParams;
   const days = RANGES.find((r) => String(r) === raw) ?? 30;
-  const [stats, gone] = await Promise.all([getStats(days), deletionTotals(days)]);
+  const [stats, gone, invites] = await Promise.all([getStats(days), deletionTotals(days), inviteFunnel()]);
+  const catchupCopy = reminderEmail("catchup", "couple");
 
   if (!stats) {
     return <p className="py-16 text-center text-muted">The numbers didn&apos;t load. Refresh to try again.</p>;
   }
   const t = stats.totals;
   const series = (k: "signups" | "active" | "games" | "messages") => stats.daily.map((p) => ({ d: p.d, v: Number(p[k]) }));
-  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "â€“");
 
   return (
     <div>
@@ -64,11 +68,11 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       </div>
 
       <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Tile label="People" value={t.users} sub={`+${t.new_users.toLocaleString()} in ${days} days · ${t.onboarded.toLocaleString()} set up`} />
+        <Tile label="People" value={t.users} sub={`+${t.new_users.toLocaleString()} in ${days} days Â· ${t.onboarded.toLocaleString()} set up`} />
         <Tile label="Couples paired" value={t.paired_rooms} sub={`${pct(t.paired_rooms, t.rooms)} of ${t.rooms.toLocaleString()} rooms`} />
-        <Tile label="Active people" value={t.active_users} sub={`Today ${t.dau} · 7 days ${t.wau} · 30 days ${t.mau}`} />
+        <Tile label="Active people" value={t.active_users} sub={`Today ${t.dau} Â· 7 days ${t.wau} Â· 30 days ${t.mau}`} />
         <Tile label="Games started" value={t.games} sub={`${t.active_couples.toLocaleString()} active couples`} />
-        <Tile label="Chat messages" value={t.messages} sub={`${t.voice_notes.toLocaleString()} voice · ${t.stickers.toLocaleString()} stickers`} />
+        <Tile label="Chat messages" value={t.messages} sub={`${t.voice_notes.toLocaleString()} voice Â· ${t.stickers.toLocaleString()} stickers`} />
       </div>
 
       <NewFeatureNumbers />
@@ -99,6 +103,44 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         </Card>
       </div>
 
+      <Card
+        className="mt-4"
+        title="Getting their person in"
+        note={`Rooms made each week, and how far the invite got. "Sent" and "Opened" are counted from December 2026 on. ${invites.waitingNow} ${invites.waitingNow === 1 ? "room is" : "rooms are"} waiting right now.`}
+      >
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[460px] text-left text-[0.85rem]">
+            <caption className="sr-only">Invites by week</caption>
+            <thead className="text-muted">
+              <tr>
+                <th className="py-1.5 font-semibold">Week of</th>
+                <th className="py-1.5 text-right font-semibold">Rooms made</th>
+                <th className="py-1.5 text-right font-semibold">Invite sent</th>
+                <th className="py-1.5 text-right font-semibold">Link opened</th>
+                <th className="py-1.5 text-right font-semibold">Joined</th>
+              </tr>
+            </thead>
+            <tbody>
+              {invites.weeks.map((w) => (
+                <tr key={w.week} className="border-t border-line">
+                  <td className="py-2">{new Date(`${w.week}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</td>
+                  <td className="py-2 text-right tabular">{w.made}</td>
+                  <td className="py-2 text-right tabular">{w.sent}</td>
+                  <td className="py-2 text-right tabular">{w.opened}</td>
+                  <td className="py-2 text-right tabular">
+                    {w.joined} <span className="text-muted">({pct(w.joined, w.made)})</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+          <p className="text-[0.85rem] text-muted">New waiting rooms get reminders by themselves (day 1, 3 and 7). Rooms older than ten days only get the catch-up email when you send it.</p>
+          <WaitingCatchup count={invites.catchup} title={catchupCopy.title} body={catchupCopy.body} />
+        </div>
+      </Card>
+
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_1.1fr] [&>*]:min-w-0">
         <Card title="Most played" note={`Games started in the last ${days} days, and how many were played to the end. After Dark isn't counted.`}>
           <BarList
@@ -112,7 +154,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       </div>
 
       <p className="mt-6 text-[0.78rem] text-muted">
-        “Active” means making a game move, sending a chat message or answering the Daily Question that day (UTC). {t.suspended ? `${t.suspended} suspended account${t.suspended === 1 ? "" : "s"}.` : ""} Updated{" "}
+        â€œActiveâ€ means making a game move, sending a chat message or answering the Daily Question that day (UTC). {t.suspended ? `${t.suspended} suspended account${t.suspended === 1 ? "" : "s"}.` : ""} Updated{" "}
         {new Date(stats.generated_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.
       </p>
     </div>

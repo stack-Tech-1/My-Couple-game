@@ -6,6 +6,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { publicEnv } from "@/lib/env";
 import { safeNext } from "@/lib/safeNext";
 import { getUser } from "@/lib/room/server";
+import { enabledProviders } from "@/lib/auth/providers";
 import { SignInForm } from "./SignInForm";
 import { NotConfigured } from "@/components/NotConfigured";
 import { PatternLayer } from "@/components/landing/PatternLayer";
@@ -13,21 +14,6 @@ import { PAGE_LOOKS } from "@/games/look";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false } };
 
-/** Which providers are switched on in Supabase, so we never show a button that can't work. */
-async function enabledProviders(): Promise<{ google: boolean }> {
-  const env = publicEnv();
-  if (!env) return { google: false };
-  try {
-    const r = await fetch(`${env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`, {
-      headers: { apikey: env.NEXT_PUBLIC_SUPABASE_ANON_KEY },
-      next: { revalidate: 300 },
-    });
-    const s = (await r.json()) as { external?: { google?: boolean } };
-    return { google: !!s.external?.google };
-  } catch {
-    return { google: false };
-  }
-}
 
 export default async function SignIn({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;

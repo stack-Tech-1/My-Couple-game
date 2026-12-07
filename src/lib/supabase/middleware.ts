@@ -58,7 +58,15 @@ export async function updateSession(request: NextRequest): Promise<NextResponse>
       data: { user },
     } = await supabase.auth.getUser();
 
-    if (!user && PROTECTED.some((p) => path.startsWith(p))) {
+    // An invite link, signed out: the invite page (who invited you and what's waiting), which has
+    // sign-in on it. Link previews land there too, so they show the inviter's name.
+    const invite = !user ? path.match(/^\/join\/([A-Za-z0-9]{6})\/?$/) : null;
+    if (invite) {
+      const url = request.nextUrl.clone();
+      url.pathname = `/i/${invite[1]}`;
+      url.search = params.get("dare") ? `?dare=${encodeURIComponent(params.get("dare")!)}` : "";
+      response = NextResponse.redirect(url);
+    } else if (!user && PROTECTED.some((p) => path.startsWith(p))) {
       const url = request.nextUrl.clone();
       url.pathname = "/sign-in";
       url.search = `?next=${encodeURIComponent(path + request.nextUrl.search)}`;

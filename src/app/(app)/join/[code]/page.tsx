@@ -6,6 +6,8 @@ import { getMyProfile, getMyRooms } from "@/lib/room/server";
 import { peekInvite } from "@/lib/room/actions";
 import { MAX_FRIEND_ROOMS } from "@/lib/room/types";
 import { JoinButton } from "./JoinButton";
+import { inviteDare } from "@/lib/invite/server";
+import { OpenBeacon } from "@/components/invite/OpenBeacon";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { PatternLayer } from "@/components/landing/PatternLayer";
 import { PAGE_LOOKS } from "@/games/look";
@@ -13,14 +15,20 @@ import { PAGE_LOOKS } from "@/games/look";
 export const metadata: Metadata = { title: "You're invited" };
 export const dynamic = "force-dynamic";
 
-export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
-  const { code } = await params;
+export default async function JoinPage({ params, searchParams }: { params: Promise<{ code: string }>; searchParams: Promise<{ go?: string; dare?: string }> }) {
+  const [{ code }, sp] = await Promise.all([params, searchParams]);
+  // Keep "seat me straight away" and any dare through sign-in and setting up.
+  const query = new URLSearchParams();
+  if (sp.go === "1") query.set("go", "1");
+  if (sp.dare) query.set("dare", sp.dare);
+  const here = `/join/${encodeURIComponent(code)}${query.size ? `?${query}` : ""}`;
   const profile = await getMyProfile();
-  if (!profile) redirect(`/sign-in?next=/join/${encodeURIComponent(code)}`);
-  if (!profile.onboarded_at) redirect(`/onboarding?next=/join/${encodeURIComponent(code)}`);
+  if (!profile) redirect(`/sign-in?next=${encodeURIComponent(here)}`);
+  if (!profile.onboarded_at) redirect(`/onboarding?next=${encodeURIComponent(here)}`);
 
   const [rooms, peek] = await Promise.all([getMyRooms(), peekInvite(code)]);
   const invite = peek.ok ? peek.data : null;
+  const dare = invite ? await inviteDare(sp.dare, invite.room_id) : null;
   const couple = rooms.find((r) => r.kind === "couple");
   const friendRooms = rooms.filter((r) => r.kind === "friends").length;
   const button = "mt-8 inline-flex h-12 items-center rounded-full bg-fg px-6 font-semibold text-bg";
@@ -81,7 +89,13 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
             ? "Once you join, the room locks to the two of you. Nobody else gets in."
             : "Games and a group chat for up to eight. Everyone in the room can see the chat and who's playing."}
         </p>
-        <JoinButton code={code} />
+        {dare ? (
+          <p className="mt-4 font-semibold">
+            {invite.inviter_name || "They"} scored {dare.target} in {dare.gameName}. Your turn once you&apos;re in.
+          </p>
+        ) : null}
+        <OpenBeacon code={code.toUpperCase()} />
+        <JoinButton code={code} auto={sp.go === "1"} then={dare ? `/c/${dare.token}` : null} />
       </>
     );
   }

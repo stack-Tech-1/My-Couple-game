@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { friendlyError } from "@/lib/errors";
 import { getMyRooms, getUser } from "./server";
+import { displayName, notify } from "@/lib/push/server";
 import { purgeRoomMedia } from "@/lib/media/purge";
 import { TERMS_VERSION } from "@/lib/legal";
 import { ageFrom, isAdult } from "@/lib/safety/age";
@@ -205,6 +206,7 @@ export async function joinRoom(code: unknown): Promise<ActionResult<Room>> {
   const { data, error } = await supabase.rpc("join_room", { code: parsed.data });
   if (error) return fail(error);
   revalidatePath("/room", "layout");
+  await toldTheyJoined(data as Room).catch(() => {});
   return { ok: true, data: data as Room };
 }
 
@@ -454,4 +456,25 @@ export async function finishTour(): Promise<ActionResult> {
   const { error } = await (await supabaseServer()).from("profiles").update({ tour: "done" }).eq("id", user.id);
   if (error) return fail(error);
   return { ok: true, data: null };
+}
+
+/** Whoever was waiting hears the moment someone takes the seat. */
+async function toldTheyJoined(room: Room): Promise<void> {
+  const user = await getUser();
+  if (!user) return;
+  const { data: members } = await supabaseAdmin().from("room_members").select("user_id").eq("room_id", room.id);
+  const others = (members ?? []).map((m) => m.user_id as string).filter((id) => id !== user.id);
+  if (!others.length) return;
+  const name = (await displayName(user.id)) || "Someone";
+  const couple = room.kind === "couple";
+  await Promise.all(
+    others.map((id) =>
+      notify(id, "invites", {
+        title: couple ? `${name} is in!` : `${name} joined ${room.name}`,
+        body: couple ? "Your room is complete. Pick the first game." : "Say hello, then pick a game.",
+        url: `/room/${room.id}`,
+        tag: `joined-${room.id}-${user.id}`,
+      }, { evenIfHere: true }),
+    ),
+  );
 }

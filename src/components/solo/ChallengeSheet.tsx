@@ -20,13 +20,15 @@ type Props = {
   /** For the game's own poster. */
   gameId?: string;
   face?: PosterFace;
+  /** Open straight on the dare for my person (my couple room is still waiting for them). */
+  dare?: boolean;
 };
 
 /**
  * "Beat my score": someone in your rooms (they get a notification), or a link for someone who
  * isn't on Amah yet. A link always lands them in a friend room you pick, never your couple room.
  */
-export function ChallengeSheet({ open, onClose, scoreId, poster, gameId, face }: Props) {
+export function ChallengeSheet({ open, onClose, scoreId, poster, gameId, face, dare = false }: Props) {
   const [opts, setOpts] = useState<ChallengeOptions | null>(null);
   const [step, setStep] = useState<"who" | "room">("who");
   const [room, setRoom] = useState<string | null>(null);
@@ -51,10 +53,10 @@ export function ChallengeSheet({ open, onClose, scoreId, poster, gameId, face }:
       close();
     });
 
-  const sendLink = () =>
+  const sendLink = (target: string | null = room) =>
     start(async () => {
-      if (!room) return;
-      const r = await sendChallenge({ scoreId, room });
+      if (!target) return;
+      const r = await sendChallenge({ scoreId, room: target });
       if (!r.ok) return void toast.error(r.error);
       // The game's own scene, except Puzzle (its photo carries a credit the licence asks for).
       const blob =
@@ -66,18 +68,34 @@ export function ChallengeSheet({ open, onClose, scoreId, poster, gameId, face }:
             })()
           : await makePoster({ ...poster, challenge: true, headline: `Beat ${poster.name}` });
       const how = await sharePoster(blob, r.data.text, r.data.url);
-      if (how === "copied") toast.success("Poster saved and link copied.", "Paste it anywhere.");
+      if (how === "copied") toast.success("Poster saved and link copied.", target === "invite" ? "Send it to your person. The link brings them into your room." : "Paste it anywhere.");
       close();
     });
 
   const roomsWithSpace = opts?.rooms.filter((r) => !r.full) ?? [];
 
   return (
-    <Modal open={open} onClose={close} title={step === "who" ? "Challenge someone" : "Where should they land?"} description={step === "who" ? `Can anyone beat ${poster.scoreText}?` : "Someone new joins one of your friend rooms when they play. Never your couple room."}>
-      {!opts ? (
+    <Modal
+      open={open}
+      onClose={close}
+      title={dare ? "Dare them to beat it" : step === "who" ? "Challenge someone" : "Where should they land?"}
+      description={dare ? `Sends your ${poster.scoreText} with your room's invite. They join your room, then get their turn.` : step === "who" ? `Can anyone beat ${poster.scoreText}?` : "Someone new joins one of your friend rooms when they play. Never your couple room."}
+    >
+      {dare ? (
+        <div className="flex flex-col gap-2.5">
+          <Button size="lg" variant="accent" loading={pending} onClick={() => sendLink("invite")}>Send the dare</Button>
+          <Button size="lg" variant="ghost" onClick={close}>Not now</Button>
+        </div>
+      ) : !opts ? (
         <p className="text-muted">One moment…</p>
       ) : step === "who" ? (
         <div className="flex flex-col gap-2">
+          {opts.waiting ? (
+            <button type="button" disabled={pending} onClick={() => sendLink("invite")} className="rounded-[14px] border-[1.5px] border-line-strong bg-raised px-3.5 py-3 text-left">
+              <span className="block font-bold">Dare my person</span>
+              <span className="text-[0.82rem] text-muted">They&apos;re not in yet. The dare brings them into your room.</span>
+            </button>
+          ) : null}
           {opts.people.length ? (
             <ul className="flex flex-col gap-2">
               {opts.people.map((p) => (
@@ -117,7 +135,7 @@ export function ChallengeSheet({ open, onClose, scoreId, poster, gameId, face }:
           {!opts.canStartRoom && opts.startRoomNote && roomsWithSpace.length ? <p className="mt-2 text-[0.8rem] text-muted">{opts.startRoomNote}</p> : null}
           <div className="mt-4 flex justify-between gap-3">
             <Button variant="ghost" onClick={() => setStep("who")}>Back</Button>
-            <Button loading={pending} disabled={!room} onClick={sendLink}>Share the challenge</Button>
+            <Button loading={pending} disabled={!room} onClick={() => sendLink()}>Share the challenge</Button>
           </div>
         </div>
       )}

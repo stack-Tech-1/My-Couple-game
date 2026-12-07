@@ -7,6 +7,7 @@ import { soloContext } from "@/lib/solo/context";
 import { TermsGate } from "@/components/room/TermsGate";
 import { termsStatus } from "@/lib/safety/server";
 import { SoloLimitsProvider } from "@/components/solo/SoloLimits";
+import { waitingCoupleRoom } from "@/lib/invite/server";
 
 export const metadata: Metadata = { title: "Solo" };
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 /** Solo works with or without a room: its own light header, a way back to your room if you have one. */
 export default async function SoloLayout({ children }: { children: ReactNode }) {
   const ctx = await soloContext();
-  const terms = await termsStatus(ctx.user.id);
+  const [terms, waiting] = await Promise.all([termsStatus(ctx.user.id), waitingCoupleRoom(ctx.user.id)]);
   return (
     <>
       {terms !== "ok" ? <TermsGate firstTime={terms === "first"} /> : null}
@@ -32,6 +33,7 @@ export default async function SoloLayout({ children }: { children: ReactNode }) 
             // Plus belongs to a room, so someone with no room starts one first.
             // Plus belongs to the person: with a room it's managed there, without one in Solo.
             plusHref: ctx.homeRoomId ? `/room/${ctx.homeRoomId}/settings/plus` : "/solo/plus",
+            waiting: !!waiting,
             me: { name: ctx.profile.display_name, motif: ctx.profile.avatar_key ?? "fig", hue: ctx.profile.avatar_hue ?? 12 },
             openNow: [
               { label: "Ọ̀rọ̀ of the Day", hint: "Today's word. Never limited.", href: "/solo/oro" },

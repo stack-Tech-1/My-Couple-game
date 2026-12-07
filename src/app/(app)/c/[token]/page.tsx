@@ -15,7 +15,7 @@ export const metadata: Metadata = { title: "A challenge on Amah", robots: { inde
 export default async function ChallengeLanding({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const ok = /^[A-Za-z0-9_-]{10,40}$/.test(token);
-  const { data: c } = ok ? await supabaseAdmin().from("solo_challenges").select("from_user, to_user, game_id, target, status, expires_at").eq("token", token).maybeSingle() : { data: null };
+  const { data: c } = ok ? await supabaseAdmin().from("solo_challenges").select("from_user, to_user, room_id, game_id, target, status, expires_at").eq("token", token).maybeSingle() : { data: null };
   const game = c ? soloGame(c.game_id as string) : undefined;
   const { data: from } = c ? await supabaseAdmin().from("profiles").select("display_name").eq("id", c.from_user).maybeSingle() : { data: null };
   const open = !!c && !!game && !c.to_user && c.status === "open" && Date.parse(c.expires_at as string) > Date.now();
@@ -51,7 +51,7 @@ export default async function ChallengeLanding({ params }: { params: Promise<{ t
               <AcceptChallenge token={token} />
             )}
           </div>
-          <p className="mt-4 text-[0.82rem] text-muted">Amah is free. You&apos;ll join {(from?.display_name as string) ?? "them"} in a friend room, so you can play together after.</p>
+          {c!.room_id ? <p className="mt-4 text-[0.82rem] text-muted">Amah is free. You&apos;ll join {(from?.display_name as string) ?? "them"} in a friend room, so you can play together after.</p> : null}
         </div>
       ) : (
         <div className="glass mt-10 rounded-[28px] p-6 text-center">

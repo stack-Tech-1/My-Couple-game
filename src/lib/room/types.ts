@@ -73,6 +73,10 @@ export type Room = {
   created_at: string;
   /** The chat message pinned for the room (0033_chat_more.sql). */
   pinned_message_id?: string | null;
+  /** The invite: first sent, first opened, and how often the link was opened (0044_invites.sql). */
+  invite_sent_at?: string | null;
+  invite_opened_at?: string | null;
+  invite_open_count?: number;
 };
 
 export type Moment = {

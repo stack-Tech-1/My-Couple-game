@@ -128,6 +128,8 @@ export function SoloShell<S>({
   const [result, setResult] = useState<(FinishResult & { score: number }) | null>(null);
   const [round, setRound] = useState(0);
   const [challengeOpen, setChallengeOpen] = useState(false);
+  // While their person hasn't joined: the score can go to them as a dare, with the room's invite.
+  const [dareOpen, setDareOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const router = useRouter();
   // Where the back button goes, in words: Solo, the game's own menu, or home (today's game).
@@ -402,6 +404,9 @@ export function SoloShell<S>({
                       : `Your best: ${formatScore(game, result.best)}`}
               </p>
               <div className="mt-5 flex flex-col gap-2.5">
+                {limits.waiting && game.kind !== "bot" && game.kind !== "daily" && result.scoreId && !result.challenge ? (
+                  <Button size="lg" variant="accent" onClick={() => setDareOpen(true)}>Dare them to beat it</Button>
+                ) : null}
                 <Button size="lg" onClick={() => void begin()}>{run?.left === 0 ? "Play again tomorrow" : "Play again"}</Button>
                 {run?.left != null && run.left > 0 ? <PlaysLeft left={run.left} className="-mt-1" /> : null}
                 {game.kind !== "bot" && game.kind !== "daily" ? (
@@ -502,8 +507,12 @@ export function SoloShell<S>({
 
       {result?.scoreId ? (
         <ChallengeSheet
-          open={challengeOpen}
-          onClose={() => setChallengeOpen(false)}
+          open={challengeOpen || dareOpen}
+          dare={dareOpen}
+          onClose={() => {
+            setChallengeOpen(false);
+            setDareOpen(false);
+          }}
           scoreId={result.scoreId}
           poster={{ gameName: game.name, scoreText: formatScore(game, result.score), name: myName, bg: game.look.bg, ink: game.look.ink, accent: game.look.accent, ...poster }}
           gameId={gameId}

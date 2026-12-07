@@ -273,3 +273,23 @@ export async function saveTicker(input: unknown): Promise<ActionResult> {
     return fail(e);
   }
 }
+
+// ---- rooms still waiting -------------------------------------------------------------------------
+
+/**
+ * The one-off catch-up email to people whose room has waited more than ten days for someone.
+ * Each room gets it once, ever; a batch at a time (the daily email allowance).
+ */
+export async function sendWaitingCatchup(): Promise<ActionResult<{ sent: number; skipped: number; left: number }>> {
+  try {
+    const me = await guard();
+    if (!emailConfigured()) return { ok: false, error: NOT_SET_UP };
+    const { sendCatchup } = await import("@/lib/invite/reminders");
+    const result = await sendCatchup();
+    await audit(me, "invites.catchup", null, result);
+    revalidatePath("/admin");
+    return { ok: true, data: result };
+  } catch (e) {
+    return fail(e);
+  }
+}
