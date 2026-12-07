@@ -40,7 +40,7 @@ export function AnnouncementTools({ items, emailReady, recipients }: { items: Ad
   const [linkUrl, setLinkUrl] = useState("");
   const [linkLabel, setLinkLabel] = useState("");
   const [days, setDays] = useState<number | null>(7);
-  const [audience, setAudience] = useState<"all" | "free" | "plus" | "waiting">("all");
+  const [audience, setAudience] = useState<"all" | "free" | "plus" | "waiting" | "away">("all");
   const [pending, start] = useTransition();
   const [alsoEmail, setAlsoEmail] = useState(false);
   const [confirmEmail, setConfirmEmail] = useState<AdminAnnouncement | null>(null);
@@ -134,6 +134,7 @@ export function AnnouncementTools({ items, emailReady, recipients }: { items: Ad
                   ["free", "Free plan only"],
                   ["plus", "Amah Plus only"],
                   ["waiting", "Waiting for their person"],
+                  ["away", "Away 14 days or more"],
                 ] as const
               ).map(([k, label]) => (
                 <label key={k} className={cn("cursor-pointer rounded-full border-[1.5px] px-3.5 py-1.5 text-[0.85rem] font-semibold", audience === k ? "border-fg bg-fg text-bg" : "border-line text-muted hover:text-fg")}>
@@ -142,7 +143,11 @@ export function AnnouncementTools({ items, emailReady, recipients }: { items: Ad
                 </label>
               ))}
             </div>
-            <p className="mt-1 text-[0.78rem] text-muted">The banner and the email both go only to this group.</p>
+            <p className="mt-1 text-[0.78rem] text-muted">
+              {audience === "away"
+                ? "Email only: people who haven't opened Amah in 14 days (not counting anyone still waiting for their person, who get their own emails). No banner, since they're not in the app."
+                : "The banner and the email both go only to this group."}
+            </p>
           </fieldset>
           <label className="flex flex-col gap-1.5">
             <span className="text-[0.82rem] font-semibold">Show it for</span>

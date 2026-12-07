@@ -136,7 +136,7 @@ const announcementInput = z
       .transform((v) => v || null),
     days: z.number().int().min(1).max(60).nullable(),
     /** Who sees it: everyone, or one group. */
-    audience: z.enum(["all", "free", "plus", "waiting"]).default("all"),
+    audience: z.enum(["all", "free", "plus", "waiting", "away"]).default("all"),
   })
   .refine((v) => !v.link_label || v.link_url, { message: "Add the link itself, or clear the link text.", path: ["link_url"] });
 
