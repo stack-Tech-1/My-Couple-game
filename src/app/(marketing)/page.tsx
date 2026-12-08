@@ -5,6 +5,7 @@ import { APP_DESCRIPTION, APP_NAME } from "@/lib/config";
 import { Logo, LogoMark } from "@/design/Logo";
 import { Icon, type IconName } from "@/design/icons";
 import { RoomPreview } from "@/components/landing/RoomPreview";
+import { WhotLoop } from "@/components/landing/WhotLoop";
 import { DeletedNotice } from "@/components/landing/DeletedNotice";
 import { Suspense } from "react";
 import { CATEGORIES, CATEGORY_ORDER, GAMES, gamesIn } from "@/games/catalog";
@@ -94,10 +95,10 @@ export default function Landing() {
               <span className="text-[0.9rem] text-muted">Free. Takes about forty seconds.</span>
             </div>
           </div>
-          <div className="relative -mx-4 overflow-hidden px-6 py-12 sm:mx-0 sm:cut sm:px-10 sm:py-14">
+          <div className="relative -mx-4 overflow-hidden px-8 py-8 sm:mx-0 sm:cut sm:px-7 sm:py-8">
             <AdireFill motif="agbole" bg={INDIGO_LOOK.bg} ink={INDIGO_LOOK.ink} />
-            <div className="relative rotate-[-1.5deg]">
-              <RoomPreview />
+            <div className="cut relative mx-auto max-w-[460px] rotate-[-1.5deg] bg-[#fbf7f1] p-[7px] shadow-[0_30px_50px_-25px_rgba(0,0,0,.75)]">
+              <WhotLoop />
             </div>
           </div>
         </section>
@@ -161,9 +162,14 @@ export default function Landing() {
         {/* How it works: indigo, three calico cards. */}
         <section className="bg-indigo text-[#f6efe6]" aria-labelledby="how">
           <div className="mx-auto max-w-6xl px-4 py-24 sm:px-8 max-md:py-16">
-            <h2 id="how" className="display text-[clamp(2.4rem,6vw,4rem)]">
-              Three steps. One of them is texting.
-            </h2>
+            <div className="grid items-center gap-10 lg:grid-cols-[1fr_minmax(0,380px)] lg:gap-16">
+              <h2 id="how" className="display text-[clamp(2.4rem,6vw,4rem)]">
+                Three steps. One of them is texting.
+              </h2>
+              <div className="rotate-[-1.5deg] max-lg:mx-auto max-lg:w-full max-lg:max-w-[380px]">
+                <RoomPreview />
+              </div>
+            </div>
             <ol className="mt-12 grid gap-3 md:grid-cols-3 max-md:mt-8">
               {(
                 [
