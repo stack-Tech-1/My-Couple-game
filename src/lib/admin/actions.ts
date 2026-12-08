@@ -200,7 +200,7 @@ export async function sendAnnouncementTest(id: unknown): Promise<ActionResult<{ 
   }
 }
 
-/** Email an announcement to everyone who hasn't opted out. Once per announcement. */
+/** Email an announcement to its group (everyone in it who hasn't opted out), a batch at a time. */
 export async function emailAnnouncement(id: unknown): Promise<ActionResult<{ sent: number; failed: number; left: number }>> {
   try {
     const me = await guard();
@@ -239,7 +239,7 @@ export async function emailAnnouncementMore(id: unknown): Promise<ActionResult<{
     const aid = z.uuid().parse(id);
     const admin = supabaseAdmin();
     const { data: row } = await admin.from("announcements").select("emailed_at, emailed_count").eq("id", aid).maybeSingle();
-    if (!row?.emailed_at) return { ok: false, error: "Email it to everyone first." };
+    if (!row?.emailed_at) return { ok: false, error: "Email the group first." };
     // Claim this batch, so a double click can't send it twice.
     const { data: claimed } = await admin.from("announcements").update({ emailed_at: new Date().toISOString() }).eq("id", aid).eq("emailed_at", row.emailed_at).select("id");
     if (!claimed?.length) return { ok: false, error: "A batch is already going out." };

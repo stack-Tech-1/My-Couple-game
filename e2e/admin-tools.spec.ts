@@ -62,7 +62,7 @@ test("admin tools: couples, people, rooms, words, activity, health and targeted 
     await page.getByLabel("Message").fill("Your person is one tap away.");
     await page.getByText("Waiting for their person", { exact: true }).click();
     await page.getByRole("button", { name: /Publish|Post/ }).click();
-    await expect(page.getByText(/Only the group you picked sees it/)).toBeVisible();
+    await expect(page.getByText(/Only "Waiting for their person" sees it/)).toBeVisible();
     const { data: ann } = await admin.from("announcements").select("id, audience").eq("title", "E2E for the waiting").single();
     announcementId = ann!.id as string;
     expect(ann!.audience).toBe("waiting");

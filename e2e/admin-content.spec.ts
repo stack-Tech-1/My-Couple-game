@@ -83,7 +83,7 @@ test("admin edits content and the starter pack; people control announcement emai
 
     // --- Email: not configured here, so the option is off and explains why
     await pa.goto("/admin/announcements");
-    await expect(pa.getByRole("checkbox", { name: /Also email it to everyone/ })).toBeDisabled();
+    await expect(pa.getByRole("checkbox", { name: /Also email it to this group/ })).toBeDisabled();
     await expect(pa.getByText(/Email isn't set up yet/)).toBeVisible();
 
     // --- Unsubscribe link: no sign-in needed, signed for one account, reversible in settings

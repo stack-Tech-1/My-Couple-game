@@ -17,7 +17,14 @@ export function WaitingCatchup({ count, title, body }: { count: number; title: s
       <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
         Email {left} older waiting {left === 1 ? "room" : "rooms"}
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="The catch-up email" description="Once per room, ever, and only to people who haven't turned off emails from Amah. Up to 80 a day.">
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title={`Email ${left} older waiting ${left === 1 ? "room" : "rooms"}?`}
+        description={`It goes to the person who made each room, where the room is more than 10 days old and their person still hasn't joined. Only to people who haven't turned emails off, and once per room, ever. ${
+          left > 80 ? `80 go now; press the button again tomorrow for the other ${left - 80}.` : "They all go now."
+        } This is the email:`}
+      >
         <div className="rounded-[14px] border border-line bg-bg p-4">
           <p className="font-semibold">{title}</p>
           {body.split("\n\n").map((p) => (
@@ -39,7 +46,7 @@ export function WaitingCatchup({ count, title, body }: { count: number; title: s
               })
             }
           >
-            Send now
+            {`Send to ${Math.min(80, left)} now`}
           </Button>
         </div>
       </Modal>

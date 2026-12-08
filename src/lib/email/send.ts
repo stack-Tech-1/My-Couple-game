@@ -71,23 +71,41 @@ export async function sendTestEmail(announcementId: string, to: Recipient): Prom
  */
 export const EMAIL_BATCH = 80;
 
+/** Everyone in an announcement's group who still wants emails from Amah, oldest accounts first. */
+async function groupFor(announcementId: string): Promise<Recipient[]> {
+  const admin = supabaseAdmin();
+  const [{ data, error }, { data: row }] = await Promise.all([admin.rpc("admin_email_recipients"), admin.from("announcements").select("audience").eq("id", announcementId).maybeSingle()]);
+  if (error) throw error;
+  const all = (data ?? []) as Recipient[];
+  const keep = await inAudience(all.map((p) => p.id), ((row?.audience as Audience | undefined) ?? "all"));
+  return all.filter((p) => keep.has(p.id));
+}
+
+/** Who an announcement has already been emailed to. */
+async function alreadySent(announcementId: string): Promise<Set<string>> {
+  const { data } = await supabaseAdmin().from("announcement_recipients").select("user_id").eq("announcement_id", announcementId).limit(100000);
+  return new Set((data ?? []).map((r) => r.user_id as string));
+}
+
+/** How many people in the announcement's group are still to get the email. */
+export async function emailsLeft(announcementId: string): Promise<number> {
+  const [group, sent] = await Promise.all([groupFor(announcementId), alreadySent(announcementId)]);
+  return group.filter((p) => !sent.has(p.id)).length;
+}
+
 /**
- * Email an announcement to the next batch of people who haven't opted out, oldest accounts first,
- * starting after the `from` people already emailed. Stops at the first refusal (the day's limit),
- * so the rest can go tomorrow. Returns how many were sent and how many are still to go.
+ * Email an announcement to the next batch of its group who haven't had it yet. Each person sent
+ * to is written down, so a list sent over several days never skips anyone or sends twice, even if
+ * the group changes in between. Stops at the first refusal (the day's limit), so the rest can go
+ * tomorrow. `from` only matters for announcements emailed before the list was kept.
  */
 export async function emailEveryone(announcementId: string, from = 0): Promise<{ sent: number; failed: number; left: number }> {
   const admin = supabaseAdmin();
   const a = await loadAnnouncement(announcementId);
   if (!a) throw new Error("That announcement is gone.");
-  const { data, error } = await admin.rpc("admin_email_recipients");
-  if (error) throw error;
-  // Only the group the announcement is for.
-  const { data: row } = await admin.from("announcements").select("audience").eq("id", announcementId).maybeSingle();
-  const all = (data ?? []) as Recipient[];
-  const keep = await inAudience(all.map((p) => p.id), ((row?.audience as Audience | undefined) ?? "all"));
-  const everyone = all.filter((p) => keep.has(p.id));
-  const people = everyone.slice(from, from + EMAIL_BATCH);
+  const [group, had] = await Promise.all([groupFor(announcementId), alreadySent(announcementId)]);
+  const todo = had.size || !from ? group.filter((p) => !had.has(p.id)) : group.slice(from);
+  const people = todo.slice(0, EMAIL_BATCH);
 
   const t = transport();
   const ok: boolean[] = [];
@@ -111,17 +129,29 @@ export async function emailEveryone(announcementId: string, from = 0): Promise<{
   } finally {
     t.close();
   }
-  // Carry on next time from the first one that didn't go (a couple may get it twice; nobody is missed).
-  const firstMiss = people.findIndex((_, i) => ok[i] !== true);
-  const sent = firstMiss === -1 ? people.length : firstMiss;
+  // An announcement emailed before the list was kept: write down the ones its earlier batches reached.
+  const earlier = !had.size && from ? group.slice(0, from) : [];
+  const done = [...earlier, ...people.filter((_, i) => ok[i] === true)];
+  if (done.length) await admin.from("announcement_recipients").upsert(done.map((p) => ({ announcement_id: announcementId, user_id: p.id })), { ignoreDuplicates: true });
+  const sent = done.length - earlier.length;
   const failed = ok.filter((x) => x === false).length;
-  await admin.from("announcements").update({ emailed_at: new Date().toISOString(), emailed_count: from + sent }).eq("id", announcementId);
-  return { sent, failed, left: Math.max(0, everyone.length - from - sent) };
+  const total = had.size + done.length;
+  await admin.from("announcements").update({ emailed_at: new Date().toISOString(), emailed_count: total }).eq("id", announcementId);
+  return { sent, failed, left: Math.max(0, todo.length - sent) };
 }
 
 export async function recipientCount(): Promise<number> {
   const { data } = await supabaseAdmin().rpc("admin_email_recipients");
   return ((data ?? []) as unknown[]).length;
+}
+
+/** How many people each group's email would reach (everyone in it who hasn't turned emails off). */
+export async function audienceCounts(): Promise<Record<Audience, number>> {
+  const { data } = await supabaseAdmin().rpc("admin_email_recipients");
+  const ids = ((data ?? []) as Recipient[]).map((p) => p.id);
+  const groups: Audience[] = ["all", "free", "plus", "waiting", "away"];
+  const sizes = await Promise.all(groups.map(async (g) => (await inAudience(ids, g)).size));
+  return Object.fromEntries(groups.map((g, i) => [g, sizes[i]!])) as Record<Audience, number>;
 }
 
 /** One transactional email (receipts and the like). Quietly does nothing if email isn't set up. */

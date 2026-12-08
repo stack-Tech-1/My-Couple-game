@@ -73,9 +73,9 @@ test("admin: numbers, game switches, announcements and user management", async (
     await pa.getByLabel("Title").fill(title);
     await pa.getByLabel("Message").fill("Testing the banner. It goes away in a moment.");
     await pa.getByText("Celebration").click();
-    await pa.getByLabel("Show it for").selectOption("1");
+    await pa.getByLabel("Show the banner for").selectOption("1");
     await pa.getByRole("button", { name: "Publish" }).click();
-    await expect(pa.getByRole("listitem").filter({ hasText: title })).toContainText("Live");
+    await expect(pa.getByRole("listitem").filter({ hasText: title })).toContainText("Banner live");
     await pb.goto(`/room/${roomId}`);
     const banner = pb.getByRole("status", { name: "Announcement" });
     await expect(banner).toContainText(title);
