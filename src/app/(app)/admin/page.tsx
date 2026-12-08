@@ -43,7 +43,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
   }
   const t = stats.totals;
   const series = (k: "signups" | "active" | "games" | "messages") => stats.daily.map((p) => ({ d: p.d, v: Number(p[k]) }));
-  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "â€“");
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "–");
 
   return (
     <div>
@@ -68,11 +68,11 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       </div>
 
       <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Tile label="People" value={t.users} sub={`+${t.new_users.toLocaleString()} in ${days} days Â· ${t.onboarded.toLocaleString()} set up`} />
+        <Tile label="People" value={t.users} sub={`+${t.new_users.toLocaleString()} in ${days} days · ${t.onboarded.toLocaleString()} set up`} />
         <Tile label="Couples paired" value={t.paired_rooms} sub={`${pct(t.paired_rooms, t.rooms)} of ${t.rooms.toLocaleString()} rooms`} />
-        <Tile label="Active people" value={t.active_users} sub={`Today ${t.dau} Â· 7 days ${t.wau} Â· 30 days ${t.mau}`} />
+        <Tile label="Active people" value={t.active_users} sub={`Today ${t.dau} · 7 days ${t.wau} · 30 days ${t.mau}`} />
         <Tile label="Games started" value={t.games} sub={`${t.active_couples.toLocaleString()} active couples`} />
-        <Tile label="Chat messages" value={t.messages} sub={`${t.voice_notes.toLocaleString()} voice Â· ${t.stickers.toLocaleString()} stickers`} />
+        <Tile label="Chat messages" value={t.messages} sub={`${t.voice_notes.toLocaleString()} voice · ${t.stickers.toLocaleString()} stickers`} />
       </div>
 
       <NewFeatureNumbers />
@@ -154,7 +154,7 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       </div>
 
       <p className="mt-6 text-[0.78rem] text-muted">
-        â€œActiveâ€ means making a game move, sending a chat message or answering the Daily Question that day (UTC). {t.suspended ? `${t.suspended} suspended account${t.suspended === 1 ? "" : "s"}.` : ""} Updated{" "}
+        “Active” means making a game move, sending a chat message or answering the Daily Question that day (UTC). {t.suspended ? `${t.suspended} suspended account${t.suspended === 1 ? "" : "s"}.` : ""} Updated{" "}
         {new Date(stats.generated_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.
       </p>
     </div>

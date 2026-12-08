@@ -92,7 +92,7 @@ export default async function PublicInvite({ params, searchParams }: Props) {
           <div className="max-w-xl">
             <div className="flex items-center gap-3">
               <Avatar name={invite.inviter.name} motif={invite.inviter.avatar_key as AvatarMotif} hue={invite.inviter.avatar_hue} size={48} />
-              <p className="eyebrow text-[#ffd65c]">{invite.kind === "couple" ? `An invitation from ${invite.inviter.name}` : `${invite.inviter.name}'s friend room Â· ${invite.members} ${invite.members === 1 ? "person" : "people"} so far`}</p>
+              <p className="eyebrow text-[#ffd65c]">{invite.kind === "couple" ? `An invitation from ${invite.inviter.name}` : `${invite.inviter.name}'s friend room · ${invite.members} ${invite.members === 1 ? "person" : "people"} so far`}</p>
             </div>
             <h1 className="display mt-5 text-[clamp(2.6rem,9vw,4.4rem)]">{invite.inviter.name} saved you a seat.</h1>
             <p className="mt-4 text-[1.05rem] leading-relaxed text-[#f6efe6]/85">
