@@ -21,12 +21,13 @@ export function RoomPlusCard() {
   const friends = room.kind === "friends";
   const partner = bundle.partner?.profile.display_name;
 
-  const title = friends ? "Amah Plus for the group" : mine ? `Plus for ${partner ?? "your person"} too` : "Amah Plus for both of you";
+  const them = partner ?? "your person";
+  const title = friends ? "Amah Plus for the group" : mine ? `You have Plus. Add ${them} too?` : "Amah Plus for both of you";
   const line = friends
-    ? `Seats for the people here: 3 for ${naira(PLANS.group3.month)}, 5 for ${naira(PLANS.group5.month)} or 8 for ${naira(PLANS.group8.month)} a month. Or just you, ${naira(PLANS.single.month)}.`
+    ? `Every game, no daily limits, voice notes and stickers. Seats for the people here: 3 for ${naira(PLANS.group3.month)}, 5 for ${naira(PLANS.group5.month)} or 8 for ${naira(PLANS.group8.month)} a month. Or just you, ${naira(PLANS.single.month)}.`
     : mine
-      ? `A seat for ${partner ?? "them"} is ${naira(PLANS.gift.month)} a month, so you can play every game together.`
-      : `${naira(PLANS.couple.month)} a month for the two of you, or ${naira(PLANS.single.month)} for just you.`;
+      ? `Your Plus is active. ${them} doesn't have it yet: a seat for them is ${naira(PLANS.gift.month)} a month, so you can play every game together.`
+      : `Every game, no daily limits, voice notes and stickers. ${naira(PLANS.couple.month)} a month for the two of you, or ${naira(PLANS.single.month)} for just you.`;
 
   return (
     <PlusPanel className="cut mt-6 p-5">
@@ -35,10 +36,10 @@ export function RoomPlusCard() {
         {plus.seatsToGive ? <span className="text-[0.82rem] font-bold text-[#f6d26a]">{plus.seatsToGive.left} seat{plus.seatsToGive.left === 1 ? "" : "s"} to give</span> : null}
       </div>
       <p className="display mt-2.5 text-[1.45rem] leading-tight">{title}</p>
-      <p className="mt-1 text-[0.9rem] opacity-90">Every game, no daily limits, voice notes and stickers. {line}</p>
+      <p className="mt-1 text-[0.9rem] opacity-90">{line}</p>
       <div className="mt-4 flex flex-wrap items-center gap-3">
         <Link prefetch={false} href={href} className={goldButton} style={goldStyle}>
-          {plus.seatsToGive ? "Give out seats" : "See plans and pay"}
+          {plus.seatsToGive ? "Give out seats" : mine && !friends ? `Get Plus for ${them}` : "See plans and pay"}
         </Link>
         {!mine && !plus.trialUsed ? <span className="text-[0.85rem] opacity-85">Or try it free for {TRIAL_DAYS} days.</span> : null}
       </div>
