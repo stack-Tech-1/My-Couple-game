@@ -261,6 +261,16 @@ const art: Record<string, (a: string) => ReactNode> = {
       <path d="M30 80c2 6 8 8 12 4" {...S} />
     </>
   ),
+  stickers: (a) => (
+    <>
+      <rect x="52" y="20" width="56" height="70" rx="8" {...S} transform="rotate(-6 80 55)" />
+      <path d="M64 42h30M64 52h24" {...S} strokeWidth={1.6} transform="rotate(-6 80 55)" />
+      <rect x="30" y="56" width="38" height="38" rx="8" {...S} fill={a} transform="rotate(-12 49 75)" />
+      <rect x="92" y="58" width="38" height="38" rx="8" {...S} fill="#fff" transform="rotate(10 111 77)" />
+      <path d="M41 74c3 4 11 4 14 0M43 66v2M53 66v2" {...S} stroke="#fff" transform="rotate(-12 49 75)" />
+      <path d="M102 80c3-4 11-4 14 0M104 70v2M114 70v2" {...S} transform="rotate(10 111 77)" />
+    </>
+  ),
   "most-likely": (a) => (
     <>
       <circle cx="48" cy="44" r="12" {...S} />

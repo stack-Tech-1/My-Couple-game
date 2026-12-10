@@ -221,7 +221,7 @@ export async function createSession(gameId: string, rawConfig: unknown, rematchO
     if (plays.limited && plays.left <= 0) throw new ApiError(402, `That's today's ${FREE_PLAYS_PER_DAY} free games of ${gameMeta(gameId)?.name ?? "this one"}. It opens again ${untilText(plays.resetsAt)}, or play as much as you like with Amah Plus.`);
   }
   const seed = randomBytes(16).toString("hex");
-  const state = logic.initialState(seed, players, config as never, { now: Date.now(), content: await getContentPack() });
+  const state = logic.initialState(seed, players, config as never, { now: Date.now(), content: await getContentPack(), roomId: mine.room_id, roomKind: friends ? "friends" : "couple" });
   const firstTurn = (state as { turn?: unknown }).turn;
   if (players.length === 2 && !("firstPlayer" in config) && (firstTurn === 0 || firstTurn === 1)) config = { ...config, firstPlayer: firstTurn };
 

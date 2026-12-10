@@ -74,9 +74,9 @@ describe("errors and catalog", () => {
     expect(friendlyError(new Error("only the owner can do that"))).toMatch(/owner/);
     expect(friendlyError(new Error("???"))).toMatch(/sideways/);
   });
-  it("ships all 42 games with unique ids in known categories", () => {
-    expect(GAMES).toHaveLength(42);
-    expect(new Set(GAMES.map((g) => g.id)).size).toBe(42);
+  it("ships all 43 games with unique ids in known categories", () => {
+    expect(GAMES).toHaveLength(43);
+    expect(new Set(GAMES.map((g) => g.id)).size).toBe(43);
     for (const g of GAMES) expect(CATEGORIES[g.category]).toBeDefined();
   });
 });

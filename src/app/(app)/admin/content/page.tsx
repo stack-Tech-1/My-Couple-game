@@ -16,10 +16,10 @@ export default async function AdminContent({ searchParams }: { searchParams: Pro
     ...o.added
       .filter((a) => a.kind === kind && (def.schema as { safeParse: (v: unknown) => { success: boolean } }).safeParse(a.body).success)
       .reverse()
-      .map((a) => ({ key: a.id, text: summary(a.body), added: true, hidden: hidden.has(a.id), heat: (a.body as { heat?: number }).heat })),
+      .map((a) => ({ key: a.id, text: summary(a.body), added: true, hidden: hidden.has(a.id), heat: (a.body as { heat?: number }).heat, body: a.body })),
     ...(def.builtIn as () => unknown[])().map((item) => {
       const key = builtInKey(kind, item);
-      return { key, text: summary(item), added: false, hidden: hidden.has(key), heat: (item as { heat?: number }).heat };
+      return { key, text: summary(item), added: false, hidden: hidden.has(key), heat: (item as { heat?: number }).heat, body: item };
     }),
   ];
   const groups = ["Everyday", "Games", "After Dark"] as const;
@@ -28,7 +28,7 @@ export default async function AdminContent({ searchParams }: { searchParams: Pro
     <div>
       <h1 className="display text-[2.6rem] leading-none">Content</h1>
       <p className="mt-2 max-w-2xl text-[0.9rem] text-muted">
-        Add your own questions, prompts and ideas, or switch off built-in ones. New games use the changes straight away; games already in progress keep the cards they drew.
+        Add your own questions, prompts and ideas, edit any of them, or switch off built-in ones. New games use the changes straight away; games already in progress keep the cards they drew.
       </p>
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[14rem_1fr]">

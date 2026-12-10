@@ -32,6 +32,7 @@ import { LoveStylesBoard } from "./love-styles/Board";
 import { SamePageBoard } from "./same-page/Board";
 import { DontLaughBoard } from "./dont-laugh/Board";
 import { MostLikelyBoard } from "./most-likely/Board";
+import { StickersBoard } from "./stickers/Board";
 import { TankYardBoard } from "./tank-yard/Board";
 
 /**
@@ -75,6 +76,7 @@ const components: Record<string, ComponentType<GameProps<any, any>>> = {
   "same-page": SamePageBoard,
   "dont-laugh": DontLaughBoard,
   "most-likely": MostLikelyBoard,
+  stickers: StickersBoard,
   "tank-yard": TankYardBoard,
 };
 

@@ -12,6 +12,9 @@ export default defineConfig({
     baseURL: "http://localhost:3100",
     trace: "retain-on-failure",
     viewport: { width: 420, height: 900 },
+    // E2E_CHANNEL=chrome runs the installed Chrome instead of Playwright's own browser (useful when
+    // the bundled one is unstable on a machine).
+    ...(process.env.E2E_CHANNEL ? { channel: process.env.E2E_CHANNEL } : {}),
     // A synthetic microphone (a beeping tone) so voice notes can be recorded without hardware.
     launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
   },

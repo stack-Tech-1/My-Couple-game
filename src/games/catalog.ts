@@ -104,6 +104,7 @@ export const GAMES: GameMeta[] = [
   { id: "this-or-that", name: "This or That", category: "personal", estimatedMinutes: 4, scored: false, tagline: "Rapid fire. Then see where you match." },
   { id: "love-styles", name: "Love Styles", category: "personal", estimatedMinutes: 5, scored: false, tagline: "How do you most like to be loved? Guess theirs too." },
   { id: "same-page", name: "On the Same Page", category: "personal", estimatedMinutes: 6, scored: false, tagline: "Money, family, children, December. Are you in step?" },
+  { id: "stickers", name: "Stickers", category: "personal", estimatedMinutes: 8, scored: false, maxPlayers: 8, tagline: "A question lands. Everyone answers with a sticker. No words." },
   { id: "most-likely", name: "Most Likely To", category: "personal", estimatedMinutes: 6, scored: false, minPlayers: 3, maxPlayers: 8, friendsOnly: true, tagline: "Who in this room is most likely to…? Anonymous votes, public shame." },
   { id: "deep-questions", name: "Deep Questions", category: "personal", estimatedMinutes: 20, scored: false, tagline: "Start easy. Go somewhere real." },
   // Romantic
@@ -121,7 +122,7 @@ export const GAMES: GameMeta[] = [
 ];
 
 /** The games friend rooms get (for now, played one friend against another). */
-export const FRIEND_GAMES = ["whot", "ludo", "ayo", "word-duel", "reflex-duel", "connect-four", "naija-landlord", "spell-am", "chess", "draughts", "tic-tac-toe", "box-am", "draw-guess", "riddles", "dont-laugh", "most-likely", "tank-yard"] as const;
+export const FRIEND_GAMES = ["whot", "ludo", "ayo", "word-duel", "reflex-duel", "connect-four", "naija-landlord", "spell-am", "chess", "draughts", "tic-tac-toe", "box-am", "draw-guess", "riddles", "dont-laugh", "most-likely", "stickers", "tank-yard"] as const;
 export const isFriendGame = (id: string) => (FRIEND_GAMES as readonly string[]).includes(id);
 
 export const gameMeta = (id: string): GameMeta | undefined => GAMES.find((g) => g.id === id);

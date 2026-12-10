@@ -45,6 +45,11 @@ export function useRoom(): RoomCtx {
   return c;
 }
 
+/** The room, when there is one (game boards also run in the dev sandbox, outside any room). */
+export function useRoomMaybe(): RoomCtx | null {
+  return useContext(Ctx);
+}
+
 const envelope = z.object({ from: z.uuid(), payload: z.unknown() });
 
 export function RoomProvider({ bundle, children }: { bundle: RoomBundle; children: ReactNode }) {

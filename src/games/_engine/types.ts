@@ -24,6 +24,9 @@ export type Outcome =
 export type MoveContext = {
   now: number;
   content?: ContentPack;
+  /** initialState only: the room the game is in, and whether it's a couple or a friend room. */
+  roomId?: string;
+  roomKind?: "couple" | "friends";
   /** Word games: the server's dictionary check. Absent on the client, where words aren't judged. */
   isWord?: (word: string) => boolean;
   /** Tank Clash: the round result, once the server has checked the game server's signature. */

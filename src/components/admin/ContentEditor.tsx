@@ -6,10 +6,10 @@ import { Button } from "@/design/Button";
 import { TextField } from "@/design/Field";
 import { toast } from "@/design/toast";
 import { cn } from "@/lib/cn";
-import { addContent, setContentHidden } from "@/lib/admin/content-actions";
+import { addContent, editContent, setContentHidden } from "@/lib/admin/content-actions";
 import type { ContentKind } from "@/lib/content/catalog";
 
-export type Row = { key: string; text: string; added: boolean; hidden: boolean; heat?: number };
+export type Row = { key: string; text: string; added: boolean; hidden: boolean; heat?: number; body: unknown };
 
 // Kept here (not imported from the catalog) so the admin bundle doesn't ship every deck.
 const DEEP_LEVELS = ["Warm-up", "Getting real", "The deep end"];
@@ -31,8 +31,27 @@ function Choice({ label, value, onChange, options }: { label: string; value: str
   );
 }
 
-function AddForm({ kind, onDone }: { kind: ContentKind; onDone: () => void }) {
-  const [f, setF] = useState<Record<string, string>>({ level: "0", heat: "1", where: "home", budget: "0" });
+const DEFAULTS = { level: "0", heat: "1", where: "home", budget: "0", for: "both" };
+
+/** An item's content as form fields, for editing. */
+function toFields(body: unknown): Record<string, string> {
+  const b = (body ?? {}) as Record<string, unknown>;
+  const out: Record<string, string> = { ...DEFAULTS };
+  for (const [k, v] of Object.entries(b)) if (typeof v === "string" || typeof v === "number") out[k] = String(v);
+  if (Array.isArray(b.options)) (b.options as unknown[]).forEach((o, i) => (out[`o${i}`] = String(o)));
+  return out;
+}
+
+function ItemForm({ kind, initial, title, submitLabel, onSubmit, onDone, onCancel }: {
+  kind: ContentKind;
+  initial?: Record<string, string>;
+  title: string;
+  submitLabel: string;
+  onSubmit: (body: unknown) => Promise<{ ok: true } | { ok: false; error: string }>;
+  onDone: () => void;
+  onCancel?: () => void;
+}) {
+  const [f, setF] = useState<Record<string, string>>(initial ?? DEFAULTS);
   const [pending, start] = useTransition();
   const set = (k: string) => (v: string) => setF((cur) => ({ ...cur, [k]: v }));
   const text = (k: string, label: string, max: number, placeholder?: string) => (
@@ -82,6 +101,15 @@ function AddForm({ kind, onDone }: { kind: ContentKind; onDone: () => void }) {
       );
       body = () => ({ q: f.q, options: [f.o0, f.o1, f.o2, f.o3] });
       break;
+    case "sticker_question":
+      fields = (
+        <>
+          {text("text", "Question", 140, "When someone says “I’m five minutes away” and they haven’t left the house")}
+          <Choice label="For" value={f.for!} onChange={set("for")} options={[["both", "Couples and friend groups"], ["couple", "Couples only"], ["friends", "Friend groups only"]]} />
+        </>
+      );
+      body = () => ({ text: f.text, for: f.for });
+      break;
     case "deep_question":
       fields = (
         <>
@@ -104,21 +132,26 @@ function AddForm({ kind, onDone }: { kind: ContentKind; onDone: () => void }) {
   function submit(e: FormEvent) {
     e.preventDefault();
     start(async () => {
-      const res = await addContent(kind, body());
+      const res = await onSubmit(body());
       if (!res.ok) return void toast.error(res.error);
-      toast.success("Added.");
-      setF({ level: f.level!, heat: f.heat!, where: f.where!, budget: f.budget! });
+      toast.success(submitLabel === "Add" ? "Added." : "Saved.");
+      if (!initial) setF({ level: f.level!, heat: f.heat!, where: f.where!, budget: f.budget!, for: f.for! });
       onDone();
     });
   }
 
   return (
     <form onSubmit={submit} className="rounded-[18px] border border-line bg-raised p-5">
-      <h2 className="text-[0.95rem] font-semibold">Add one</h2>
+      <h2 className="text-[0.95rem] font-semibold">{title}</h2>
       <div className="mt-4 flex flex-col gap-4">{fields}</div>
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex justify-end gap-2">
+        {onCancel ? (
+          <Button type="button" variant="ghost" onClick={onCancel} disabled={pending}>
+            Cancel
+          </Button>
+        ) : null}
         <Button type="submit" loading={pending}>
-          Add
+          {submitLabel}
         </Button>
       </div>
     </form>
@@ -130,6 +163,7 @@ export function ContentEditor({ kind, label, usedIn, daily, rows }: { kind: Cont
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "added" | "hidden">("all");
   const [busy, setBusy] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
   const [, start] = useTransition();
 
   const shown = useMemo(() => {
@@ -157,7 +191,7 @@ export function ContentEditor({ kind, label, usedIn, daily, rows }: { kind: Cont
       </p>
 
       <div className="mt-5">
-        <AddForm kind={kind} onDone={() => router.refresh()} />
+        <ItemForm kind={kind} title="Add one" submitLabel="Add" onSubmit={(b) => addContent(kind, b)} onDone={() => router.refresh()} />
       </div>
 
       <div className="mt-8 flex flex-wrap items-end gap-3">
@@ -175,7 +209,8 @@ export function ContentEditor({ kind, label, usedIn, daily, rows }: { kind: Cont
 
       <ul aria-label={`${label} list`} className="mt-4 divide-y divide-line rounded-[18px] border border-line bg-raised">
         {shown.map((r) => (
-          <li key={r.key} className="flex items-start gap-3 px-4 py-3">
+          <li key={r.key} className="px-4 py-3">
+            <div className="flex items-start gap-3">
             <div className={cn("min-w-0 flex-1 text-[0.92rem]", r.hidden && "text-muted line-through decoration-1")}>
               {r.text}
               <span className="ml-2 inline-flex gap-1.5 align-middle">
@@ -183,9 +218,31 @@ export function ContentEditor({ kind, label, usedIn, daily, rows }: { kind: Cont
                 {r.heat ? <span className="rounded-full border border-line px-2 py-0.5 text-[0.68rem] font-semibold">{HEAT[r.heat]}</span> : null}
               </span>
             </div>
+            {!r.hidden ? (
+              <Button variant="ghost" size="sm" onClick={() => setEditing(editing === r.key ? null : r.key)} aria-expanded={editing === r.key} aria-label={`Edit: ${r.text}`}>
+                Edit
+              </Button>
+            ) : null}
             <Button variant={r.hidden ? "outline" : "ghost"} size="sm" onClick={() => toggle(r)} loading={busy === r.key} aria-label={`${r.hidden ? "Show" : r.added ? "Remove" : "Hide"}: ${r.text}`}>
               {r.hidden ? "Show" : r.added ? "Remove" : "Hide"}
             </Button>
+            </div>
+            {editing === r.key ? (
+              <div className="mt-3">
+                <ItemForm
+                  kind={kind}
+                  initial={toFields(r.body)}
+                  title={r.added ? "Edit" : "Edit (the original is switched off and your version takes its place)"}
+                  submitLabel="Save"
+                  onSubmit={(b) => editContent(kind, r.key, r.added, b)}
+                  onDone={() => {
+                    setEditing(null);
+                    router.refresh();
+                  }}
+                  onCancel={() => setEditing(null)}
+                />
+              </div>
+            ) : null}
           </li>
         ))}
         {!shown.length ? <li className="px-4 py-8 text-center text-muted">Nothing matches.</li> : null}

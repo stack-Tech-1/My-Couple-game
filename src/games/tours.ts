@@ -9,7 +9,7 @@ export type TourStep = { target?: string; title: string; body: string[] };
  * Games with a clock that runs from the start. Their tour is shown before the board opens (when you
  * start or join), so reading it never costs anyone time. Their steps have no targets.
  */
-export const TIMED_TOURS = new Set(["tank-yard", "reflex-duel", "draw-guess", "this-or-that", "compliment-battle"]);
+export const TIMED_TOURS = new Set(["stickers", "tank-yard", "reflex-duel", "draw-guess", "this-or-that", "compliment-battle"]);
 
 /** The four quiz games share a board, so they share a tour after their own first line. */
 const quiz = (what: string): TourStep[] => [
@@ -153,6 +153,10 @@ export const GAME_TOURS: Record<string, TourStep[]> = {
     { title: "Perform", body: ["On your turn, only you see the prompt. Act it out with your whole chest.", "Don't like it? Swap it once per turn."] },
     { title: "Watch, straight-faced", body: ["On their turn, don't laugh. When they finish, be honest: did you? A cracked smile counts."] },
     { title: "Scoring", body: ["Every laugh is a point for the performer. Most points wins."] },
+  ],
+  stickers: [
+    { title: "Pick in secret", body: ["A question lands on the table. Pick a sticker from the starter pack or your room's own. Once someone picks, everyone has 30 seconds, and nobody sees your pick."] },
+    { title: "The reveal", body: ["The stickers drop one by one, each with its owner's name. Tap the one that got you. Nobody wins."] },
   ],
   "most-likely": [
     { title: "Vote", body: ["“Who's most likely to…?” Tap the person who fits best. Yourself counts, if you're honest."] },

@@ -29,12 +29,13 @@ import { samePage } from "./same-page/logic";
 import { dontLaugh } from "./dont-laugh/logic";
 import { mostLikely } from "./most-likely/logic";
 import { tankYard } from "./tank-yard/logic";
+import { stickers } from "./stickers/logic";
 
 /**
  * Server-safe registry of game logic (no React). The move API and tests use this.
  * Adding a game = one line here + one line in registry.tsx.
  */
-const all: AnyGameLogic[] = [connectFour, chess, draughts, naijaLandlord, spellAm, ticTacToe, boxAm, whot, ludo, ayo, wordDuel, reflexDuel, drawGuess, knowMeTrivia, splitClues, inSync, memoryMatch, beatTheClock, howWell, thisOrThat, storyChain, deepQuestions, complimentBattle, truthOrDare, spicyDice, hotSeat, neverHaveI, riddles, naijaTrivia, pidginPalava, emojiGuess, loveStyles, samePage, dontLaugh, mostLikely, tankYard];
+const all: AnyGameLogic[] = [connectFour, chess, draughts, naijaLandlord, spellAm, ticTacToe, boxAm, whot, ludo, ayo, wordDuel, reflexDuel, drawGuess, knowMeTrivia, splitClues, inSync, memoryMatch, beatTheClock, howWell, thisOrThat, storyChain, deepQuestions, complimentBattle, truthOrDare, spicyDice, hotSeat, neverHaveI, riddles, naijaTrivia, pidginPalava, emojiGuess, loveStyles, samePage, dontLaugh, mostLikely, tankYard, stickers];
 
 export const GAME_LOGIC: Record<string, AnyGameLogic> = Object.fromEntries(all.map((g) => [g.id, g]));
 

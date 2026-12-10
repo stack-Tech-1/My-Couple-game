@@ -2,6 +2,7 @@ import { z } from "zod";
 import { DAILY_QUESTIONS, DEEP_QUESTIONS, HOW_WELL, STORY_OPENERS, THIS_OR_THAT } from "@/content/personal";
 import { DATE_IDEAS, type DateIdea } from "@/content/date-ideas";
 import { DARES, HOT_SEAT, NEVER, TRUTHS, type Card, type Heat } from "@/content/after-dark";
+import { STICKER_QUESTIONS, type StickerQuestion } from "@/content/stickers";
 
 /**
  * Every deck the admin can edit. A deck is the built-in content (in src/content, versioned with
@@ -25,6 +26,7 @@ export type ContentTypes = {
   story_opener: { text: string };
   how_well: HowWellItem;
   deep_question: DeepItem;
+  sticker_question: StickerQuestion;
   truth: Card;
   dare: Card;
   hot_seat: Card;
@@ -48,6 +50,7 @@ type Def<K extends ContentKind> = {
 const card = (max = 200) => z.object({ text: line(max), heat }) as z.ZodType<Card>;
 
 export const DEEP_LEVELS = DEEP_QUESTIONS.map((l) => l.level);
+export const STICKER_FOR = { couple: "Couples", friends: "Friends", both: "Both" } as const;
 
 export const KINDS: { [K in ContentKind]: Def<K> } = {
   daily_question: {
@@ -104,6 +107,14 @@ export const KINDS: { [K in ContentKind]: Def<K> } = {
     builtIn: () => DEEP_QUESTIONS.flatMap((l, level) => l.questions.map((text) => ({ level, text }))),
     summary: (i) => `${DEEP_LEVELS[i.level] ?? "?"}: ${i.text}`,
   },
+  sticker_question: {
+    label: "Stickers questions",
+    group: "Games",
+    usedIn: "Stickers: the question everyone answers with a sticker. Each one is for couple rooms, friend rooms or both.",
+    schema: z.object({ text: line(140), for: z.enum(["couple", "friends", "both"]) }),
+    builtIn: () => STICKER_QUESTIONS,
+    summary: (i) => `${STICKER_FOR[i.for]}: ${i.text}`,
+  },
   truth: { label: "Truths", group: "After Dark", usedIn: "Truth or Dare (After Dark).", schema: card(), builtIn: () => TRUTHS, summary: (i) => i.text },
   dare: { label: "Dares", group: "After Dark", usedIn: "Truth or Dare (After Dark).", schema: card(), builtIn: () => DARES, summary: (i) => i.text },
   hot_seat: { label: "Hot Seat", group: "After Dark", usedIn: "Hot Seat (After Dark).", schema: card(), builtIn: () => HOT_SEAT, summary: (i) => i.text },
@@ -146,6 +157,6 @@ export function deck<K extends ContentKind>(kind: K, o: Overrides, asOf?: number
 }
 
 /** Decks a game can receive when it starts (see MoveContext.content). */
-export const GAME_KINDS = ["how_well", "this_or_that", "story_opener", "deep_question", "truth", "dare", "hot_seat", "never"] as const;
+export const GAME_KINDS = ["how_well", "this_or_that", "story_opener", "deep_question", "sticker_question", "truth", "dare", "hot_seat", "never"] as const;
 export type GameContentKind = (typeof GAME_KINDS)[number];
 export type ContentPack = { [K in GameContentKind]?: ContentTypes[K][] };

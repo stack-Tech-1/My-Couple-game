@@ -64,6 +64,7 @@ export const GAME_LOOKS: Record<string, Look> = {
   "love-styles": look("pink", "olokoto", WINE),
   "same-page": look("sage", "agbole", EMBER),
   "most-likely": look("brass", "ade", WINE),
+  stickers: look("pink", "oniko", INDIGO),
   "deep-questions": look("indigo", "isan", WINE),
   // Soft hours
   "love-notes": look("pink", "isan", WINE),
