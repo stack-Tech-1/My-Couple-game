@@ -59,7 +59,7 @@ test("admin tools: couples, people, rooms, words, activity, health and targeted 
     // An announcement only for people waiting for their person.
     await page.goto("/admin/announcements");
     await page.getByLabel("Title").fill("E2E for the waiting");
-    await page.getByLabel("Message").fill("Your person is one tap away.");
+    await page.getByLabel("Message", { exact: true }).fill("Your person is one tap away.");
     await page.getByText("Waiting for their person", { exact: true }).click();
     await page.getByRole("button", { name: /Publish|Post/ }).click();
     await expect(page.getByText(/Only "Waiting for their person" sees it/)).toBeVisible();

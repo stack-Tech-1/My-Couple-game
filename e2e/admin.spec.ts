@@ -71,7 +71,7 @@ test("admin: numbers, game switches, announcements and user management", async (
     await pa.goto("/admin/announcements");
     const title = `E2E notice ${Date.now()}`;
     await pa.getByLabel("Title").fill(title);
-    await pa.getByLabel("Message").fill("Testing the banner. It goes away in a moment.");
+    await pa.getByLabel("Message", { exact: true }).fill("Testing the banner. It goes away in a moment.");
     await pa.getByText("Celebration").click();
     await pa.getByLabel("Show the banner for").selectOption("1");
     await pa.getByRole("button", { name: "Publish" }).click();
@@ -82,8 +82,8 @@ test("admin: numbers, game switches, announcements and user management", async (
     if (SHOTS) await pb.screenshot({ path: `${SHOTS}/announcement.png` });
     await banner.getByRole("button", { name: "Dismiss announcement" }).click();
     await expect(pb.getByText(title)).toHaveCount(0);
-    await pa.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: "End now" }).click();
-    await expect(pa.getByRole("listitem").filter({ hasText: title })).toContainText("Ended");
+    await pa.getByRole("listitem").filter({ hasText: title }).getByRole("button", { name: "End banner" }).click();
+    await expect(pa.getByRole("listitem").filter({ hasText: title })).toContainText("Banner ended");
 
     // --- Users: find Bo, suspend, restore, then delete; Ada keeps the room
     await pa.goto("/admin/users");
