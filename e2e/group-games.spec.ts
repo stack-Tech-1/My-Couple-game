@@ -43,6 +43,13 @@ test("group games: three friends play Most Likely To and Riddles together", asyn
         const bob = p.getByRole("button", { name: p === pb ? "You" : "Bo", exact: true });
         await bob.click();
       }
+      if (i === 7) {
+        // The last vote ends the game, so the result box opens over the final round. Put it away to see the verdict.
+        for (const p of pages) {
+          await expect(p.locator("#result-title")).toHaveText("That was a good one.");
+          await p.getByRole("button", { name: "See the board" }).click();
+        }
+      }
       for (const p of pages) await p.getByRole("button", { name: i === 7 ? "See the verdict" : "Next one" }).click();
     }
     await expect(pa.getByText("Most likely to everything: Bo.")).toBeVisible();
