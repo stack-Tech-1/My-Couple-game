@@ -11,7 +11,7 @@ export function TodayFaces() {
     <div className="flex -space-x-3" aria-hidden>
       {people.map((p) => (
         <span key={p.profile.id} className="rounded-full border-[3px] border-[#fff8f0]">
-          <Avatar name={p.profile.display_name} motif={p.profile.avatar_key} hue={p.profile.avatar_hue} size={46} />
+          <Avatar name={p.profile.display_name} motif={p.profile.avatar_key} hue={p.profile.avatar_hue} size={46} photo={p.profile.photo_url} />
         </span>
       ))}
     </div>

@@ -1,5 +1,5 @@
 /** Sends a file to the server, which checks it and stores a clean copy. */
-export type UploadKind = "memory" | "voice" | "sticker" | "feedback" | "starter";
+export type UploadKind = "memory" | "voice" | "sticker" | "feedback" | "starter" | "avatar";
 export type Uploaded = { path: string; animated?: boolean };
 
 export async function uploadFile(kind: UploadKind, file: Blob, opts: { roomId?: string; id?: string; ext?: string } = {}): Promise<Uploaded> {

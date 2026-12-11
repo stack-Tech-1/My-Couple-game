@@ -109,7 +109,7 @@ export function StickersBoard({ view, me, names, sendMove, pending, clock, sound
             return (
               <li key={p} className="flex w-[58px] flex-col items-center gap-1">
                 <span className={cn("rounded-full", landing === p && "ring-[3px] ring-offset-2 ring-offset-[#1f2559]")} style={landing === p ? { ["--tw-ring-color" as string]: GOLD } : undefined}>
-                  <Avatar name={nameOf(p)} motif={pf?.avatar_key} hue={pf?.avatar_hue} size={40} />
+                  <Avatar name={nameOf(p)} motif={pf?.avatar_key} hue={pf?.avatar_hue} size={40} photo={pf?.photo_url} />
                 </span>
                 <span className="max-w-full truncate text-[0.74rem] font-semibold text-white">{nameOf(p)}</span>
                 <span className="h-4 text-[0.66rem] text-white/70">{state}</span>

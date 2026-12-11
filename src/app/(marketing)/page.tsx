@@ -57,15 +57,18 @@ export default function Landing() {
         <Link prefetch={false} href="/" aria-label={`${APP_NAME} home`} className="rounded-md">
           <Logo />
         </Link>
-        <nav className="flex items-center gap-2">
-          <ThemeToggle />
+        <nav className="flex items-center gap-1 sm:gap-2">
+          {/* Small phones: the theme follows the phone, so the bar keeps one line. */}
+          <span className="max-[399px]:hidden">
+            <ThemeToggle />
+          </span>
           <Link prefetch={false} href="/pricing" className="rounded-full px-3 py-2 text-[0.92rem] font-semibold hover:bg-sunk max-sm:hidden">
             Prices
           </Link>
-          <Link prefetch={false} href="/sign-in" className="rounded-full px-4 py-2 text-[0.92rem] font-semibold hover:bg-sunk">
+          <Link prefetch={false} href="/sign-in" className="whitespace-nowrap rounded-full px-3 py-2 text-[0.92rem] font-semibold hover:bg-sunk sm:px-4">
             Sign in
           </Link>
-          <Link prefetch={false} href="/sign-in?intent=create" className="cut-sm bg-fg px-4 py-2 text-[0.92rem] font-semibold text-bg hover:opacity-90">
+          <Link prefetch={false} href="/sign-in?intent=create" className="cut-sm whitespace-nowrap bg-fg px-3 py-2 text-[0.92rem] font-semibold text-bg hover:opacity-90 sm:px-4">
             Start a room
           </Link>
         </nav>

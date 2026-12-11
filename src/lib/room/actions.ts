@@ -6,6 +6,7 @@ import { friendlyError } from "@/lib/errors";
 import { getMyRooms, getUser } from "./server";
 import { displayName, notify } from "@/lib/push/server";
 import { purgeRoomMedia } from "@/lib/media/purge";
+import { clearPhoto, removePhotoFiles } from "@/lib/media/avatar";
 import { TERMS_VERSION } from "@/lib/legal";
 import { ageFrom, isAdult } from "@/lib/safety/age";
 import { readDeleteReason } from "@/lib/safety/deletions";
@@ -293,6 +294,16 @@ export async function leaveRoom(): Promise<ActionResult> {
  * working room and gets a fresh invite), then deletes the auth user; every row the
  * user owns is removed by ON DELETE CASCADE.
  */
+/** Remove my profile photo: back to my mark, and the file is deleted. */
+export async function removeMyPhoto(): Promise<ActionResult> {
+  const user = await getUser();
+  if (!user) return fail("not signed in");
+  if (!(await clearPhoto(user.id))) return { ok: false, error: "That didn't work. Try again." };
+  revalidatePath("/room", "layout");
+  revalidatePath("/solo", "layout");
+  return { ok: true, data: null };
+}
+
 export async function deleteAccount(confirmation: unknown, reason?: unknown): Promise<ActionResult> {
   if (confirmation !== "delete") return { ok: false, error: 'Type "delete" to confirm.' };
   const user = await getUser();
@@ -302,6 +313,7 @@ export async function deleteAccount(confirmation: unknown, reason?: unknown): Pr
   const admin = supabaseAdmin();
   const { data: photos } = await admin.from("memories").select("path").eq("author_id", user.id);
   if (photos?.length) await admin.storage.from("memories").remove(photos.map((p) => p.path as string));
+  await removePhotoFiles(user.id);
   // After Dark games and answers sit in the shared room, so they go first.
   const { error: wipeErr } = await admin.rpc("wipe_after_dark", { p_user: user.id });
   if (wipeErr) return fail(wipeErr);

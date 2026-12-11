@@ -62,7 +62,7 @@ function ChatInner() {
   const people = useMemo(() => Object.fromEntries(bundle.members.map((m) => [m.profile.id, m.profile])), [bundle.members]);
   const blocked = bundle.blocked;
   // In a friend room the "other side" of the chat is the room itself.
-  const partner = group ? { display_name: bundle.room.name, avatar_key: "fig", avatar_hue: 200 } : bundle.partner!.profile;
+  const partner: { display_name: string; avatar_key: string; avatar_hue: number; photo_url?: string | null } = group ? { display_name: bundle.room.name, avatar_key: "fig", avatar_hue: 200 } : bundle.partner!.profile;
   const soundOn = bundle.me.member.sound_enabled;
 
   const [messages, setMessages] = useState<LocalMessage[]>([]);
@@ -522,7 +522,7 @@ function ChatInner() {
             transition={{ duration: 0.18 }}
             className="absolute right-0 top-full z-50 mt-2 flex w-[min(17rem,calc(100vw-2rem))] items-start gap-2.5 rounded-[16px] border-[1.5px] border-line-strong bg-raised p-3 text-left shadow-[0_14px_36px_-16px_rgba(28,20,22,.55)]"
           >
-            <Avatar name={sender.display_name} motif={sender.avatar_key} hue={sender.avatar_hue} size={28} />
+            <Avatar name={sender.display_name} motif={sender.avatar_key} hue={sender.avatar_hue} size={28} photo={sender.photo_url} />
             <span className="min-w-0">
               <span className="block text-[0.78rem] font-semibold">{sender.display_name}</span>
               <span className="line-clamp-2 break-words text-[0.86rem] text-muted">{discreet ? "Sent you a message" : describe(preview)}</span>

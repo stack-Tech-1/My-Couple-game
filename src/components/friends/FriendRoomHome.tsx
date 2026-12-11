@@ -110,7 +110,7 @@ export async function FriendRoomHome({ roomId }: { roomId: string }) {
             {ranked.map((m, i) => (
               <li key={m.profile.id} className="flex items-center gap-3">
                 {anyWins ? <span className="tabular w-5 text-right text-[0.85rem] text-muted">{i + 1}</span> : null}
-                <Avatar name={m.profile.display_name} motif={m.profile.avatar_key} hue={m.profile.avatar_hue} size={38} />
+                <Avatar name={m.profile.display_name} motif={m.profile.avatar_key} hue={m.profile.avatar_hue} size={38} photo={m.profile.photo_url} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">
                     {m.profile.display_name}

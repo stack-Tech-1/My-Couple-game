@@ -79,7 +79,7 @@ export function PlusManage({ roomId, roomKind, partnerName, renewing, hasPlus }:
             {needSeats.map((m) => (
               <li key={m.profile.id}>
                 <button type="button" onClick={() => setGiftTo({ id: m.profile.id, name: m.profile.display_name })} className="flex w-full items-center gap-3 rounded-[14px] border-[1.5px] border-line px-3 py-2.5 text-left font-semibold hover:border-line-strong">
-                  <Avatar name={m.profile.display_name} motif={m.profile.avatar_key} hue={m.profile.avatar_hue} size={32} />
+                  <Avatar name={m.profile.display_name} motif={m.profile.avatar_key} hue={m.profile.avatar_hue} size={32} photo={m.profile.photo_url} />
                   {m.profile.display_name}
                 </button>
               </li>

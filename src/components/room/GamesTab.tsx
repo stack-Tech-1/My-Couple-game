@@ -18,7 +18,8 @@ export function GamesTab() {
   return (
     <div className="pt-6 sm:pt-10">
       <h1 className="display text-[clamp(2.4rem,9vw,3.6rem)]">Games</h1>
-      <nav aria-label="Jump to a mood" className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+      {/* Wraps onto a second line on small phones, so no mood is hidden off the edge. */}
+      <nav aria-label="Jump to a mood" className="mt-4 flex flex-wrap gap-2">
         <a href="#shelf-solo" className="cut-sm shrink-0 bg-fg px-4 py-2 text-[0.88rem] font-bold text-bg">
           On your own
         </a>

@@ -19,6 +19,12 @@ import { forfeitFor } from "@/content/forfeits";
 import { PosterStudio } from "@/components/poster/PosterStudio";
 import { posterFromGame } from "@/lib/poster/fromResult";
 
+/**
+ * Games whose board has its own ending to step through (the last round's votes and verdict, the
+ * final sticker pile). Their result card waits behind "Show the result" instead of covering it.
+ */
+const OWN_ENDING = new Set(["most-likely", "stickers"]);
+
 /** The game's own points, by player, if its final view keeps them. */
 function scoresIn(view: unknown, players: string[]): Record<string, number> | null {
   const s = (view as { scores?: unknown } | null)?.scores;
@@ -126,7 +132,7 @@ export function ResultSheet({ session, me, names, view }: { session: SessionRow;
         return (
           <span key={id} className="flex flex-col items-center gap-1">
             <span className="rounded-full border-4 border-[var(--bg-raised)]" style={{ boxShadow: star ? "0 0 0 3px #f0a928" : undefined }}>
-              <Avatar name={p.display_name} motif={p.avatar_key} hue={p.avatar_hue} size={star ? 52 : 44} />
+              <Avatar name={p.display_name} motif={p.avatar_key} hue={p.avatar_hue} size={star ? 52 : 44} photo={p.photo_url} />
             </span>
             <span className="max-w-[6rem] truncate text-[0.8rem] font-bold">{id === me ? "You" : p.display_name}</span>
           </span>
@@ -137,7 +143,7 @@ export function ResultSheet({ session, me, names, view }: { session: SessionRow;
 
   return (
     <>
-      <ResultPop look={look} win={iWon || session.outcome === "coop_win"} labelledBy="result-title" top={spicy ? undefined : players}>
+      <ResultPop look={look} win={iWon || session.outcome === "coop_win"} labelledBy="result-title" top={spicy ? undefined : players} startOpen={!OWN_ENDING.has(session.game_id)}>
         <p className="eyebrow text-muted">{eyebrow} · {meta?.name}</p>
         <h2 id="result-title" className="display mt-1 text-[2rem] leading-none">{title}</h2>
         {sub ? <p className="mt-2 text-[0.92rem] font-semibold text-muted">{sub}</p> : null}

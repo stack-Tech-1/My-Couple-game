@@ -1,5 +1,6 @@
 "use server";
 
+import { clearPhoto, removePhotoFiles } from "@/lib/media/avatar";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { GAMES } from "@/games/catalog";
@@ -66,6 +67,20 @@ export async function setSuspended(userId: unknown, suspended: unknown): Promise
   }
 }
 
+/** Takes someone's profile photo down (back to their mark) and deletes the file. */
+export async function removeUserPhoto(userId: unknown): Promise<ActionResult> {
+  try {
+    const me = await guard();
+    const id = z.uuid().parse(userId);
+    if (!(await clearPhoto(id))) return { ok: false, error: "That didn't work. Try again." };
+    await audit(me, "user.photo_removed", id);
+    revalidatePath("/admin");
+    return { ok: true, data: null };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 /** Same outcome as the person deleting their own account: their partner keeps the room. */
 export async function deleteUserAccount(userId: unknown, typedEmail: unknown): Promise<ActionResult> {
   try {
@@ -80,6 +95,7 @@ export async function deleteUserAccount(userId: unknown, typedEmail: unknown): P
     }
     const { data: photos } = await admin.from("memories").select("path").eq("author_id", id);
     if (photos?.length) await admin.storage.from("memories").remove(photos.map((p) => p.path as string));
+    await removePhotoFiles(id);
     const { data: memberships } = await admin.from("room_members").select("room_id").eq("user_id", id);
     const { error: wipeErr } = await admin.rpc("wipe_after_dark", { p_user: id });
     if (wipeErr) return fail(wipeErr);

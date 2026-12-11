@@ -156,7 +156,7 @@ export function StartGame({ gameId, activeSessionId, plays = null }: { gameId: s
                 onClick={() => toggle(f.profile.id)}
                 className={cn("flex items-center gap-2 rounded-full border-[1.5px] py-1.5 pl-1.5 pr-4 font-semibold transition-colors", picked.includes(f.profile.id) ? "border-fg bg-sunk" : "border-line hover:border-line-strong")}
               >
-                <Avatar name={f.profile.display_name} motif={f.profile.avatar_key} hue={f.profile.avatar_hue} size={30} />
+                <Avatar name={f.profile.display_name} motif={f.profile.avatar_key} hue={f.profile.avatar_hue} size={30} photo={f.profile.photo_url} />
                 {f.profile.display_name}
                 {lacks(f.profile.id) ? <span className="text-[0.72rem] font-bold text-accent-ink">needs Plus</span> : null}
               </button>

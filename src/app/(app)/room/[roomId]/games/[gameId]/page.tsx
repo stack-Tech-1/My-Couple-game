@@ -97,8 +97,8 @@ export default async function GamePage({ params }: { params: Promise<{ roomId: s
       <Link prefetch={false} href={`/room/${roomId}/games`} className="glass inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[0.9rem] font-semibold">
         <Icon name="arrowLeft" size={16} /> Games
       </Link>
-      <div className="mt-6 grid items-center gap-6 md:mt-8 md:grid-cols-[1fr_1fr] md:gap-10">
-        <div className="glass order-2 rounded-[28px] p-5 sm:p-8 md:order-1">
+      <div className="mt-6 grid grid-cols-[minmax(0,1fr)] items-center gap-6 md:mt-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-10">
+        <div className="glass order-2 min-w-0 rounded-[28px] p-5 sm:p-8 md:order-1">
           <p className="eyebrow" style={{ color: cat.ink }}>{cat.label}</p>
           <h1 className="display mt-3 text-[clamp(2.8rem,9vw,5rem)]">{game.name}</h1>
           <p className="mt-4 text-[1.1rem] text-muted">{game.tagline}</p>

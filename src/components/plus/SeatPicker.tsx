@@ -66,7 +66,7 @@ export function SeatPicker({ purchaseId, label, seats, endsOn, given }: { purcha
                   disabled={disabled}
                   onChange={(e) => setPicked((cur) => (e.target.checked ? [...cur, id] : cur.filter((x) => x !== id)))}
                 />
-                <Avatar name={m.profile.display_name} motif={m.profile.avatar_key} hue={m.profile.avatar_hue} size={32} />
+                <Avatar name={m.profile.display_name} motif={m.profile.avatar_key} hue={m.profile.avatar_hue} size={32} photo={m.profile.photo_url} />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">{id === bundle.me.profile.id ? "You" : m.profile.display_name}</span>
                   {other ? <span className="block text-[0.78rem] text-muted">Already has Plus</span> : null}

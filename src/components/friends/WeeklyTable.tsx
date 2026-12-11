@@ -27,7 +27,7 @@ export function WeeklyTable({ week, members, me, roomName }: { week: FriendWeek;
               <span className="w-5 text-center text-[1.05rem] font-extrabold" style={{ color: anyone && r.points ? (MEDAL[i] ?? "var(--muted)") : "var(--muted)" }}>
                 {i + 1}
               </span>
-              <Avatar name={p.display_name} motif={p.avatar_key} hue={p.avatar_hue} size={34} />
+              <Avatar name={p.display_name} motif={p.avatar_key} hue={p.avatar_hue} size={34} photo={p.photo_url} />
               <span className="min-w-0 flex-1">
                 <span className={cn("block truncate font-semibold", r.userId === me && "font-extrabold")}>{r.userId === me ? "You" : p.display_name}</span>
                 <span className="block truncate text-[0.78rem] text-muted">

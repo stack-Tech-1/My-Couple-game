@@ -21,6 +21,7 @@ export function ResultPop({
   labelledBy,
   children,
   top,
+  startOpen = true,
 }: {
   look: Look;
   win: boolean;
@@ -28,9 +29,11 @@ export function ResultPop({
   children: ReactNode;
   /** Something to sit on the print instead of the medal (a room game's players). */
   top?: ReactNode;
+  /** False for games whose board has its own ending to see first: the card waits behind "Show the result". */
+  startOpen?: boolean;
 }) {
   const [host, setHost] = useState<HTMLElement | null>(null);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(startOpen);
   const card = useRef<HTMLDivElement>(null);
   useEffect(() => setHost(document.body), []);
   useEffect(() => {

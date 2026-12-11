@@ -4,6 +4,7 @@ import type { User } from "@supabase/supabase-js";
 import { supabaseAdmin, supabaseServer } from "@/lib/supabase/server";
 import { roomPlus } from "@/lib/plus/server";
 import { roomPlaysToday } from "@/lib/plus/limits";
+import { photoLinks } from "@/lib/media/avatar";
 import type { Member, Moment, Profile, Room, RoomBundle, RoomKind, RoomSummary } from "./types";
 
 export const getUser = cache(async (): Promise<User | null> => {
@@ -18,8 +19,11 @@ export const getMyProfile = cache(async (): Promise<Profile | null> => {
   const user = await getUser();
   if (!user) return null;
   const supabase = await supabaseServer();
-  const { data } = await supabase.from("profiles").select("id, display_name, avatar_key, avatar_hue, onboarded_at, theme, sound_enabled, tour, toured_games, solo_home, waiting_prompt_at").eq("id", user.id).maybeSingle();
-  return (data as Profile | null) ?? null;
+  const { data } = await supabase.from("profiles").select("id, display_name, avatar_key, avatar_hue, photo_path, onboarded_at, theme, sound_enabled, tour, toured_games, solo_home, waiting_prompt_at").eq("id", user.id).maybeSingle();
+  const me = (data as Profile | null) ?? null;
+  if (!me?.photo_path) return me;
+  const links = await photoLinks(supabase, [me.photo_path]);
+  return { ...me, photo_url: links.get(me.photo_path) ?? null };
 });
 
 /** Every room I'm in, couple room first, then friend rooms by when I joined. */
@@ -62,13 +66,15 @@ export const getRoom = cache(async (roomId: string): Promise<RoomBundle | null> 
   if (!room || !member) return null;
 
   const [{ data: profiles }, { data: nicks }] = await Promise.all([
-    supabase.from("profiles").select("id, display_name, avatar_key, avatar_hue, onboarded_at, theme, tour, toured_games, birth_month, birth_day, about, solo_home").in("id", members.map((m) => m.user_id)),
+    supabase.from("profiles").select("id, display_name, avatar_key, avatar_hue, photo_path, onboarded_at, theme, tour, toured_games, birth_month, birth_day, about, solo_home").in("id", members.map((m) => m.user_id)),
     supabase.from("nicknames").select("target_id, nickname"), // RLS: only the ones I wrote
   ]);
   // My pet names replace real names on my screens only.
   const nickFor = new Map((nicks ?? []).map((n) => [n.target_id as string, n.nickname as string]));
+  const links = await photoLinks(supabase, ((profiles ?? []) as Profile[]).map((p) => p.photo_path));
   const byId = new Map(
-    ((profiles ?? []) as Profile[]).map((p) => {
+    ((profiles ?? []) as Profile[]).map((raw) => {
+      const p = { ...raw, photo_url: raw.photo_path ? (links.get(raw.photo_path) ?? null) : null };
       const nick = p.id === user.id ? undefined : nickFor.get(p.id);
       return [p.id, nick ? { ...p, display_name: nick, real_name: p.display_name } : p];
     }),

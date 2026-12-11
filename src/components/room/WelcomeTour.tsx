@@ -66,6 +66,8 @@ export function WelcomeTour() {
 
   const finish = useCallback(() => {
     setPhase("done");
+    // Back to the top, where the invite card (or today's room) is, not wherever the last step pointed.
+    window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     if (state !== "done") void finishTour();
     if (replay) router.replace(window.location.pathname, { scroll: false });
   }, [state, replay, router]);

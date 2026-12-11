@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { supabaseAdmin } from "@/lib/supabase/server";
+import { RemovePhotoButton } from "./RemovePhotoButton";
 import { plusUser } from "@/lib/plus/admin";
 import { PLANS, naira } from "@/lib/plus/plans";
 import { formatScore, soloGame } from "@/lib/solo/catalog";
@@ -20,7 +21,7 @@ export async function PersonDetail({ email }: { email: string }) {
     myBests(person.id),
     admin.from("solo_word_plays").select("day", { count: "exact", head: true }).eq("user_id", person.id).not("finished_at", "is", null),
     admin.from("solo_challenges").select("id", { count: "exact", head: true }).eq("from_user", person.id),
-    admin.from("profiles").select("solo_home, created_at").eq("id", person.id).maybeSingle(),
+    admin.from("profiles").select("solo_home, created_at, photo_path").eq("id", person.id).maybeSingle(),
   ]);
   const roomIds = (memberships ?? []).map((m) => m.room_id as string);
   const [{ data: rooms }, { data: others }] = roomIds.length
@@ -32,12 +33,26 @@ export async function PersonDetail({ email }: { email: string }) {
   const purchases = (bought ?? []) as Purchase[];
   const paidTotal = purchases.filter((p) => p.status === "paid").reduce((a, p) => a + p.amount_kobo / 100, 0);
   const plays = bests.reduce((a, b) => a + b.plays, 0);
+  const photoPath = (profile?.photo_path as string | null | undefined) ?? null;
+  const { data: photo } = photoPath ? await admin.storage.from("avatars").createSignedUrl(photoPath, 300) : { data: null };
 
   return (
     <section aria-labelledby="person-h" className="mt-10 grid gap-4 md:grid-cols-2">
       <h2 id="person-h" className="display text-[1.9rem] md:col-span-2">
         {person.name ?? "No name yet"} <span className="text-[1rem] text-muted">{person.email}</span>
       </h2>
+
+      {photo?.signedUrl ? (
+        <div className="flex items-center gap-4 rounded-[18px] border border-line bg-raised p-4 md:col-span-2">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a five-minute signed link, admins only */}
+          <img src={photo.signedUrl} alt={`${person.name ?? "This person"}'s profile photo`} width={72} height={72} className="h-[72px] w-[72px] rounded-full border border-line object-cover" referrerPolicy="no-referrer" />
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[0.95rem] font-semibold">Profile photo</h3>
+            <p className="text-[0.85rem] text-muted">Seen by the people in their rooms. Removing it brings their mark back and deletes the file.</p>
+          </div>
+          <RemovePhotoButton userId={person.id} name={person.name ?? "Their"} />
+        </div>
+      ) : null}
 
       <div className="rounded-[18px] border border-line bg-raised p-4">
         <h3 className="text-[0.95rem] font-semibold">Rooms</h3>

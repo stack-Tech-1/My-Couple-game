@@ -25,7 +25,9 @@ test("birthdays: set in Settings, celebrated on the day, a heads-up before, and 
     await pa.goto(`/room/${roomId}`);
     await expect(pa.getByRole("heading", { name: "Happy birthday, Ada!" })).toBeVisible();
 
-    // Bo sees the celebration, and (having no birthday saved) a nudge to add his.
+    // Bo sees the celebration, and (having no birthday saved) a nudge to add his. The nudge waits
+    // until someone's second day, so Bo joined two days ago.
+    await admin.from("profiles").update({ onboarded_at: new Date(Date.now() - 2 * 86_400_000).toISOString() }).eq("id", b.id);
     await pb.goto(await signInPath(b.email, `/room/${roomId}`));
     const party = pb.getByRole("region", { name: "Birthdays" });
     await expect(party.getByRole("heading", { name: "It's Ada's birthday today!" })).toBeVisible();

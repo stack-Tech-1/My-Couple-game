@@ -266,6 +266,12 @@ body::after {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
+/* Typing boxes get a calm ink outline: ember on a text box reads like an error. */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-color: var(--fg);
+}
 
 /* Typography helpers */
 .display {

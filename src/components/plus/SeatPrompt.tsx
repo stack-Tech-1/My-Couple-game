@@ -47,7 +47,7 @@ export function SeatPrompt() {
 
   return (
     <div role="status" className="flex items-center gap-3 rounded-[22px] bg-[#2a1f4e] py-2.5 pl-3 pr-2 text-[#f6efe6] shadow-[0_16px_30px_-18px_rgba(42,31,78,.9)]">
-      <Avatar name={name} motif={who.profile.avatar_key} hue={who.profile.avatar_hue} size={34} />
+      <Avatar name={name} motif={who.profile.avatar_key} hue={who.profile.avatar_hue} size={34} photo={who.profile.photo_url} />
       <p className="min-w-0 flex-1 text-[0.88rem]">
         <b>{justJoined ? `${name} just joined.` : `${name} doesn't have Plus.`}</b> Give {name} a seat?
       </p>

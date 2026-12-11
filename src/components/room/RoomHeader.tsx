@@ -26,11 +26,11 @@ export function RoomHeader({ feedbackUnread = 0 }: { feedbackUnread?: number }) 
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-bg">
-      <div className="mx-auto flex h-16 max-w-6xl items-center gap-3 px-4 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 px-4 sm:gap-3 sm:px-8">
         <RoomSwitcher />
-        {/* Everyone here has Plus: a small crown, nothing louder. */}
+        {/* Everyone here has Plus: a small crown, nothing louder. Wider screens only, so small phones keep the room name. */}
         {bundle.plus.live && bundle.members.length > 1 && bundle.members.every((m) => bundle.plus.until[m.profile.id]) ? (
-          <Link prefetch={false} href={`/room/${room.id}/settings/plus`} aria-label="Everyone in this room has Amah Plus" className="shrink-0">
+          <Link prefetch={false} href={`/room/${room.id}/settings/plus`} aria-label="Everyone in this room has Amah Plus" className="hidden shrink-0 sm:block">
             <PlusTag />
           </Link>
         ) : null}
@@ -42,11 +42,11 @@ export function RoomHeader({ feedbackUnread = 0 }: { feedbackUnread?: number }) 
           </div>
           <div className={friendsRoom ? "hidden" : "flex -space-x-2"}>
             <button type="button" onClick={() => openPerson(me.profile.id)} aria-label="Your card" className="rounded-full">
-              <Avatar name={me.profile.display_name} motif={me.profile.avatar_key} hue={me.profile.avatar_hue} size={34} />
+              <Avatar name={me.profile.display_name} motif={me.profile.avatar_key} hue={me.profile.avatar_hue} size={34} photo={me.profile.photo_url} />
             </button>
             {partner ? (
               <button type="button" onClick={() => openPerson(partner.profile.id)} aria-label={`About ${partner.profile.display_name}`} className="rounded-full">
-                <Avatar name={partner.profile.display_name} motif={partner.profile.avatar_key} hue={partner.profile.avatar_hue} size={34} online={partnerOnline} />
+                <Avatar name={partner.profile.display_name} motif={partner.profile.avatar_key} hue={partner.profile.avatar_hue} size={34} online={partnerOnline} photo={partner.profile.photo_url} />
               </button>
             ) : (
               <span className="flex h-[34px] w-[34px] items-center justify-center rounded-full border-[1.5px] border-dashed border-muted text-muted" aria-label="Empty seat">
@@ -80,7 +80,7 @@ function FriendFaces() {
       <div className="flex -space-x-2" role="group" aria-label={`${members.length} ${members.length === 1 ? "person" : "people"} in this room`}>
         {members.slice(0, 4).map((m) => (
           <button key={m.profile.id} type="button" onClick={() => openPerson(m.profile.id)} aria-label={`About ${m.profile.display_name}`} className="rounded-full">
-            <Avatar name={m.profile.display_name} motif={m.profile.avatar_key} hue={m.profile.avatar_hue} size={34} />
+            <Avatar name={m.profile.display_name} motif={m.profile.avatar_key} hue={m.profile.avatar_hue} size={34} photo={m.profile.photo_url} />
           </button>
         ))}
       </div>

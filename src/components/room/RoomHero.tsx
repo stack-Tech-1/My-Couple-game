@@ -43,7 +43,7 @@ export function RoomHero({ mine, theirs, stats }: { mine: number; theirs: number
             {GREETING[part ?? "evening"]}, {me.profile.display_name}.
           </h1>
           <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-            <Person name={me.profile.display_name} motif={me.profile.avatar_key} hue={me.profile.avatar_hue} lead={mine > theirs} />
+            <Person name={me.profile.display_name} motif={me.profile.avatar_key} hue={me.profile.avatar_hue} photo={me.profile.photo_url} lead={mine > theirs} />
             <p className="display tabular whitespace-nowrap text-center leading-none">
               <span className="text-[clamp(3.2rem,14vw,5.4rem)]" aria-label={`${me.profile.display_name}: ${mine} wins`}>{mine}</span>
               <span aria-hidden className="mx-2 text-[clamp(1.1rem,4.5vw,1.7rem)] text-muted">to</span>
@@ -54,7 +54,7 @@ export function RoomHero({ mine, theirs, stats }: { mine: number; theirs: number
               )}
             </p>
             {partner ? (
-              <Person name={partner.profile.display_name} motif={partner.profile.avatar_key} hue={partner.profile.avatar_hue} lead={theirs > mine} />
+              <Person name={partner.profile.display_name} motif={partner.profile.avatar_key} hue={partner.profile.avatar_hue} photo={partner.profile.photo_url} lead={theirs > mine} />
             ) : (
               <div className="text-center">
                 <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-muted text-[1.3rem] text-muted">?</span>
@@ -76,11 +76,11 @@ export function RoomHero({ mine, theirs, stats }: { mine: number; theirs: number
   );
 }
 
-function Person({ name, motif, hue, lead }: { name: string; motif: string; hue: number; lead: boolean }) {
+function Person({ name, motif, hue, photo, lead }: { name: string; motif: string; hue: number; photo?: string | null; lead: boolean }) {
   return (
     <div className="flex flex-col items-center text-center">
       <span className="rounded-full p-[3px]" style={{ background: lead ? "var(--fab-marigold)" : "var(--line)" }}>
-        <Avatar name={name} motif={motif} hue={hue} size={52} />
+        <Avatar name={name} motif={motif} hue={hue} size={52} photo={photo} />
       </span>
       <p className="mt-1.5 max-w-[6.5rem] truncate text-[0.85rem] font-bold">{name}</p>
     </div>

@@ -67,7 +67,7 @@ export function FriendPeople() {
           return (
             <li key={p.profile.id} className="flex flex-wrap items-center gap-3 py-3">
               <button type="button" onClick={() => openPerson(p.profile.id)} aria-label={self ? "Your card" : `About ${name}`} className="rounded-full">
-                <Avatar name={name} motif={p.profile.avatar_key} hue={p.profile.avatar_hue} size={38} />
+                <Avatar name={name} motif={p.profile.avatar_key} hue={p.profile.avatar_hue} size={38} photo={p.profile.photo_url} />
               </button>
               <span className="min-w-0 flex-1">
                 <span className="block truncate font-semibold">

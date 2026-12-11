@@ -21,6 +21,7 @@ export function Avatar({
   hue = 12,
   size = 44,
   online,
+  photo,
   className,
 }: {
   name: string;
@@ -28,6 +29,8 @@ export function Avatar({
   hue?: number;
   size?: number;
   online?: boolean;
+  /** A link to their profile photo. Drawn over the mark, so the mark shows if the photo can't load. */
+  photo?: string | null;
   className?: string;
 }) {
   const path = AVATAR_MOTIFS[(motif in AVATAR_MOTIFS ? motif : "fig") as AvatarMotif];
@@ -50,6 +53,20 @@ export function Avatar({
           <path d={path} />
         </svg>
       </span>
+      {photo ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a short-lived signed link; empty alt so a failed load shows the mark, not a broken picture
+        <img
+          src={photo}
+          alt=""
+          width={size}
+          height={size}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 h-full w-full rounded-full border-[1.5px] border-line object-cover"
+        />
+      ) : null}
       {online !== undefined ? (
         <span
           aria-hidden

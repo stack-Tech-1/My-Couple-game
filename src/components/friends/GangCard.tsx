@@ -126,7 +126,7 @@ export function GangCard({ gang }: { gang: GangState }) {
           return (
             <li key={m.id} className="flex min-w-0 items-center gap-2">
               <span className="relative shrink-0">
-                <Avatar name={p?.display_name ?? "?"} motif={p?.avatar_key ?? "isan"} hue={p?.avatar_hue ?? 0} size={34} />
+                <Avatar name={p?.display_name ?? "?"} motif={p?.avatar_key ?? "isan"} hue={p?.avatar_hue ?? 0} size={34} photo={p?.photo_url} />
                 {m.status === "free" ? <span className="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full bg-[#1f7a4a] ring-2 ring-[var(--bg,#fff)]" title="Free now" /> : null}
               </span>
               <span className="min-w-0 text-[0.85rem]">

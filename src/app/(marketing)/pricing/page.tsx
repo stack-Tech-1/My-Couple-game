@@ -52,7 +52,20 @@ export default function Pricing() {
         {/* The plans */}
         <section aria-labelledby="plans-h" className="mt-10">
           <h2 id="plans-h" className="display text-[1.8rem]">Amah Plus plans</h2>
-          <div className="mt-4 overflow-x-auto">
+          {/* Phones: one short card per plan. Wider screens: the table. */}
+          <ul className="mt-4 flex flex-col gap-2.5 sm:hidden">
+            {[...ORDER.map((id) => ({ id, label: PLANS[id].label, who: WHO[id], month: PLANS[id].month, year: PLANS[id].year })), { id: "gift", label: PLANS.gift.label, who: "Buy Plus for one friend in your room. Paid once, never renews.", month: PLANS.gift.month, year: PLANS.gift.year }].map((p) => (
+              <li key={p.id} className="rounded-[16px] border border-line bg-raised p-4">
+                <p className="font-bold">{p.label}</p>
+                <p className="mt-0.5 text-[0.92rem] text-muted">{p.who}</p>
+                <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[0.92rem]">
+                  <span><span className="font-extrabold tabular">{naira(p.month)}</span> <span className="text-muted">{p.id === "gift" ? "for a month" : "a month"}</span></span>
+                  <span><span className="font-extrabold tabular">{naira(p.year)}</span> <span className="text-muted">{p.id === "gift" ? "for a year" : "a year"}</span></span>
+                </p>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-4 hidden overflow-x-auto sm:block">
             <table className="w-full min-w-[560px] border-collapse text-left">
               <thead>
                 <tr className="text-[0.82rem] text-muted">

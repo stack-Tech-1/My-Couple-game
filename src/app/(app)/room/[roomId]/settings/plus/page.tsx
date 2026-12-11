@@ -121,7 +121,7 @@ export default async function PlusPage({ params, searchParams }: { params: Promi
               <div className="mt-4 flex items-center gap-2">
                 {coveredIds.map((id) => {
                   const p = person(id);
-                  return p ? <Avatar key={id} name={p.display_name} motif={p.avatar_key} hue={p.avatar_hue} size={34} /> : null;
+                  return p ? <Avatar key={id} name={p.display_name} motif={p.avatar_key} hue={p.avatar_hue} size={34} photo={p.photo_url} /> : null;
                 })}
                 <span className="ml-1 text-[0.85rem] opacity-85">Works in all your rooms</span>
               </div>

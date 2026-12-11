@@ -50,6 +50,27 @@ export async function cleanPhoto(file: Uint8Array, edge: number): Promise<Buffer
   }
 }
 
+/**
+ * A profile photo: a still picture, drawn again as a small square JPEG with no metadata (no
+ * location, date or camera). GIFs are refused. Null if it isn't a picture.
+ */
+export async function cleanAvatar(file: Uint8Array): Promise<Buffer | null> {
+  const kind = sniffImage(file);
+  if (!kind || kind === "gif") return null;
+  try {
+    return await sharp(file, { limitInputPixels: MAX_PIXELS, failOn: "error", animated: false })
+      .timeout({ seconds: 10 })
+      .rotate()
+      .resize(AVATAR_EDGE, AVATAR_EDGE, { fit: "cover", position: "centre" })
+      .flatten({ background: "#ffffff" })
+      .jpeg({ quality: 82 })
+      .toBuffer();
+  } catch {
+    return null;
+  }
+}
+export const AVATAR_EDGE = 384;
+
 /** A sticker, drawn again as a WebP (moving ones stay moving). Null if it isn't a picture. */
 export async function cleanSticker(file: Uint8Array): Promise<{ data: Buffer; animated: boolean } | null> {
   const kind = sniffImage(file);

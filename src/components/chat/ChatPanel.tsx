@@ -32,7 +32,7 @@ function dayLabel(iso: string): string {
 }
 const clockTime = (iso: string) => new Date(iso).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
 
-type Person = { display_name: string; avatar_key: string; avatar_hue: number };
+type Person = { display_name: string; avatar_key: string; avatar_hue: number; photo_url?: string | null };
 type Props = {
   roomId: string;
   me: string;
@@ -257,7 +257,7 @@ export function ChatPanel(props: Props) {
           <AdireFill motif={PAGE_LOOKS.chat.motif} bg={PAGE_LOOKS.chat.bg} ink={PAGE_LOOKS.chat.ink} />
           <div className="absolute inset-0" style={{ background: PAGE_LOOKS.chat.glow }} />
         </div>
-        <Avatar name={name} motif={partner.avatar_key} hue={partner.avatar_hue} size={36} online={online} />
+        <Avatar name={name} motif={partner.avatar_key} hue={partner.avatar_hue} size={36} online={online} photo={partner.photo_url} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[0.95rem] font-semibold leading-tight">{name}</p>
           <p className="text-[0.78rem] leading-tight text-[#f6efe6]/75">
@@ -622,7 +622,7 @@ function Composer({
           {suggestions.map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => tag(p.name)} className="flex w-full items-center gap-2.5 px-4 py-2 text-left font-semibold hover:bg-sunk">
-                <Avatar name={p.name} motif={group!.people[p.id]!.avatar_key} hue={group!.people[p.id]!.avatar_hue} size={26} />
+                <Avatar name={p.name} motif={group!.people[p.id]!.avatar_key} hue={group!.people[p.id]!.avatar_hue} photo={group!.people[p.id]!.photo_url} size={26} />
                 {p.name}
               </button>
             </li>

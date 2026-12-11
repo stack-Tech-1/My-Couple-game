@@ -38,7 +38,9 @@ export function Birthdays() {
   const todays = people.filter((p) => p.n === 0);
   const soon = people.filter((p) => p.n > 0 && p.id !== me.id);
   const others = bundle.members.filter((m) => m.profile.id !== me.id);
-  const askMine = !me.birth_month && others.length > 0 && !hidePrompt;
+  // Not on someone's first day: they're already asked to turn on notifications, one ask at a time.
+  const settledIn = !me.onboarded_at || Date.now() - Date.parse(me.onboarded_at) > 86_400_000;
+  const askMine = !me.birth_month && others.length > 0 && !hidePrompt && settledIn;
 
   if (!todays.length && !soon.length && !askMine) return null;
 

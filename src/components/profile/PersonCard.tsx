@@ -49,7 +49,7 @@ export function PersonCardHost() {
       {person ? (
         <div>
           <div className="flex items-center gap-4">
-            <Avatar name={person.display_name} motif={motifOf(person.avatar_key)} hue={person.avatar_hue} size={64} />
+            <Avatar name={person.display_name} motif={motifOf(person.avatar_key)} hue={person.avatar_hue} size={64} photo={person.photo_url} />
             <div className="min-w-0">
               {person.real_name ? <p className="text-[0.85rem] text-muted">{person.real_name} · your pet name for them is {person.display_name}</p> : null}
               {about.line ? <p className="display text-[1.3rem] leading-snug">“{about.line}”</p> : null}

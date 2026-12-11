@@ -25,6 +25,9 @@ import { Rules } from "./Rules";
 import { tourFor } from "@/games/tours";
 import type { Rules as RulesT } from "@/games/_engine/types";
 
+/** How long a game that just ended stays on screen before the result card comes up. */
+const RESULT_HOLD_MS = 1600;
+
 export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?: RulesT }) {
   const { bundle, send, on, setWhere, connection } = useRoom();
   const sessionId = initial.session.id;
@@ -148,14 +151,23 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
     return () => clearInterval(t);
   }, [connection, session.status, resync]);
 
+  // A game that ends while you watch holds its result for a moment, so the winning move is seen
+  // first. Opening a game that had already finished shows the result straight away.
+  const [resultHeld, setResultHeld] = useState(false);
   // Win/lose sounds once, on the transition to finished.
   useEffect(() => {
     if (lastStatus.current === "active" && session.status === "finished") {
       if (session.winner === me) sound("win");
       else if (session.winner) sound("lose");
+      if (session.outcome !== "abandoned") {
+        setResultHeld(true);
+        const t = setTimeout(() => setResultHeld(false), RESULT_HOLD_MS);
+        lastStatus.current = session.status;
+        return () => clearTimeout(t);
+      }
     }
     lastStatus.current = session.status;
-  }, [session.status, session.winner, me, sound]);
+  }, [session.status, session.winner, session.outcome, me, sound]);
 
   const submitMove = useCallback(
     async (move: unknown, opts?: { silent?: boolean }) => {
@@ -312,7 +324,7 @@ export function GameHost({ initial, rules }: { initial: SessionSnapshot; rules?:
       </div>
       </FullScreenFrame>
 
-      {session.status !== "active" ? <ResultSheet session={session} me={me} names={names} view={view} /> : null}
+      {session.status !== "active" && !resultHeld ? <ResultSheet session={session} me={me} names={names} view={view} /> : null}
 
       {rules ? (
         <Modal open={rulesOpen} onClose={() => setRulesOpen(false)} title={`How to play ${meta.name}`}>

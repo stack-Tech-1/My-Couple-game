@@ -43,16 +43,18 @@ export function SoloBar({ soundOn, homeRoomId }: { soundOn: boolean; homeRoomId:
       >
         <Icon name={sound ? "soundOn" : "soundOff"} size={20} className={sound ? undefined : "text-muted"} />
       </button>
-      <ThemeToggle />
+      <span className="max-[399px]:hidden">
+        <ThemeToggle />
+      </span>
       <Link prefetch={false} href="/solo/settings" aria-label="Settings" title="Settings" className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-sunk">
         <Icon name="settings" size={20} />
       </Link>
       {homeRoomId ? (
-        <Link prefetch={false} href={`/room/${homeRoomId}`} className="ml-1 inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-[0.88rem] font-semibold hover:bg-sunk">
+        <Link prefetch={false} href={`/room/${homeRoomId}`} className="ml-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-[0.88rem] font-semibold hover:bg-sunk">
           Your room <Icon name="arrowRight" size={14} />
         </Link>
       ) : (
-        <Link prefetch={false} href="/onboarding?step=room" className="ml-1 inline-flex items-center gap-1 rounded-full px-2.5 py-2 text-[0.88rem] font-semibold hover:bg-sunk">
+        <Link prefetch={false} href="/onboarding?step=room" className="ml-1 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-2 text-[0.88rem] font-semibold hover:bg-sunk">
           Start a room <Icon name="arrowRight" size={14} />
         </Link>
       )}

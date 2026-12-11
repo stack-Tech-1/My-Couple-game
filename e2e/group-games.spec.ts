@@ -44,10 +44,10 @@ test("group games: three friends play Most Likely To and Riddles together", asyn
         await bob.click();
       }
       if (i === 7) {
-        // The last vote ends the game, so the result box opens over the final round. Put it away to see the verdict.
+        // The last vote ends the game; the result card waits behind a button so the last round and verdict show first.
         for (const p of pages) {
-          await expect(p.locator("#result-title")).toHaveText("That was a good one.");
-          await p.getByRole("button", { name: "See the board" }).click();
+          await expect(p.getByRole("button", { name: "Show the result" })).toBeVisible();
+          await expect(p.locator("#result-title")).toHaveCount(0);
         }
       }
       for (const p of pages) await p.getByRole("button", { name: i === 7 ? "See the verdict" : "Next one" }).click();

@@ -50,7 +50,7 @@ function PetNameRow({ profile }: { profile: Profile }) {
   return (
     <li>
       <form onSubmit={save} className="flex items-center gap-3 rounded-[14px] border-[1.5px] border-line bg-raised p-3" aria-label={`Pet name for ${real}`}>
-        <Avatar name={real} motif={motifOf(profile.avatar_key)} hue={profile.avatar_hue} size={36} />
+        <Avatar name={real} motif={motifOf(profile.avatar_key)} hue={profile.avatar_hue} size={36} photo={profile.photo_url} />
         <label className="min-w-0 flex-1">
           <span className="block truncate text-[0.78rem] text-muted">{real}</span>
           <input
