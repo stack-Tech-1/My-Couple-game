@@ -40,6 +40,8 @@ export type Stats = {
     dau: number;
     wau: number;
     mau: number;
+    /** People with Amah open in the last 2 minutes. */
+    online_now: number;
     active_couples: number;
     games: number;
     messages: number;
@@ -73,7 +75,7 @@ export async function listAnnouncements(): Promise<AdminAnnouncement[]> {
 
 // ---- user list -------------------------------------------------------------------------------------
 
-export const USER_FILTERS = ["all", "paired", "waiting", "no_room", "suspended", "admins"] as const;
+export const USER_FILTERS = ["all", "online", "today", "week", "month", "paired", "waiting", "no_room", "suspended", "admins"] as const;
 export type UserFilter = (typeof USER_FILTERS)[number];
 export type UserRow = {
   id: string;
@@ -82,6 +84,8 @@ export type UserRow = {
   created_at: string;
   last_sign_in_at: string | null;
   last_active: string | null;
+  /** The last time they had Amah open, played, chatted or answered. */
+  last_active_at: string | null;
   banned_until: string | null;
   is_admin: boolean;
   room_id: string | null;

@@ -5,8 +5,26 @@ import { PersonDetail } from "@/components/admin/PersonDetail";
 import { cn } from "@/lib/cn";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import type { UserRow } from "@/lib/admin/server";
+import { isOnline, lastActiveLabel } from "@/lib/admin/when";
 
-const FILTER_LABEL: Record<UserFilter, string> = { all: "Everyone", paired: "Paired", waiting: "Waiting for partner", no_room: "No room yet", suspended: "Suspended", admins: "Admins" };
+const FILTER_LABEL: Record<UserFilter, string> = { all: "Everyone", online: "On Amah now", today: "Active today", week: "Active 7 days", month: "Active 30 days", paired: "Paired", waiting: "Waiting for partner", no_room: "No room yet", suspended: "Suspended", admins: "Admins" };
+/** Last active, with a green dot for anyone on Amah right now. */
+function LastActive({ at }: { at: string | null }) {
+  const on = isOnline(at);
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      {on ? <span aria-hidden className="h-2 w-2 rounded-full bg-[#2e9d5b]" /> : null}
+      <span className={on ? "font-semibold" : undefined}>{lastActiveLabel(at)}</span>
+    </span>
+  );
+}
+
+const ACTIVITY_NOTE: Partial<Record<UserFilter, string>> = {
+  online: "Amah open on their screen in the last 2 minutes. Refresh to update.",
+  today: "Opened Amah, played, chatted or answered today. Most recent first.",
+  week: "Opened Amah, played, chatted or answered in the last 7 days. Most recent first.",
+  month: "Opened Amah, played, chatted or answered in the last 30 days. Most recent first.",
+};
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "2-digit" }) : "–");
 
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ q?: string; filter?: string; page?: string; email?: string }> }) {
@@ -57,6 +75,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       <p className="mt-5 text-[0.85rem] text-muted">
         {filter === "paired" ? `${Math.ceil(total / 2).toLocaleString()} ${Math.ceil(total / 2) === 1 ? "couple" : "couples"}` : `${total.toLocaleString()} ${total === 1 ? "account" : "accounts"}`}
         {q ? ` matching “${q}”` : ""}
+        {ACTIVITY_NOTE[filter] ? <span className="block">{ACTIVITY_NOTE[filter]}</span> : null}
       </p>
 
       {filter === "paired" ? (
@@ -89,7 +108,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                     <p className="text-muted">{u.email}</p>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 tabular-nums">{day(u.created_at)}</td>
-                  <td className="whitespace-nowrap px-4 py-3 tabular-nums">{day(u.last_active)}</td>
+                  <td className="whitespace-nowrap px-4 py-3 tabular-nums"><LastActive at={u.last_active_at} /></td>
                   <td className="px-4 py-3 text-right">
                     <Link prefetch={false} href={`${href({ email: u.email })}#manage`} className="font-semibold text-accent-ink hover:underline" aria-label={`Manage ${u.email}`}>
                       Manage
@@ -155,8 +174,8 @@ async function Couples({ rows, manage }: { rows: UserRow[]; manage: (email: stri
   const count = (rid: string) => (games ?? []).filter((g) => g.room_id === rid).length;
   const lastOf = (r: UserRow) => {
     const other = rows.find((x) => x.id === r.partner_id);
-    const a = r.last_active ?? "";
-    const b = other?.last_active ?? "";
+    const a = r.last_active_at ?? "";
+    const b = other?.last_active_at ?? "";
     return a > b ? a : b || null;
   };
   return (
@@ -183,7 +202,7 @@ async function Couples({ rows, manage }: { rows: UserRow[]; manage: (email: stri
                 </div>
               </td>
               <td className="whitespace-nowrap px-4 py-3 tabular-nums">{day(c.paired_at)}</td>
-              <td className="whitespace-nowrap px-4 py-3 tabular-nums">{day(lastOf(c))}</td>
+              <td className="whitespace-nowrap px-4 py-3 tabular-nums"><LastActive at={lastOf(c)} /></td>
               <td className="px-4 py-3 text-right tabular-nums">{count(c.room_id!)}</td>
             </tr>
           ))}

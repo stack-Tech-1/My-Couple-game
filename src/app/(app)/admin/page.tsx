@@ -1,5 +1,5 @@
 ﻿import Link from "next/link";
-import { getStats } from "@/lib/admin/server";
+import { getStats, listUsers } from "@/lib/admin/server";
 import { deletionTotals } from "@/lib/safety/server";
 import { gameMeta } from "@/games/catalog";
 import { BarList, ColumnChart, RetentionGrid, TrendChart } from "@/components/admin/Charts";
@@ -12,7 +12,7 @@ import { reminderEmail } from "@/lib/invite/reminder-copy";
 
 const RANGES = [7, 30, 90] as const;
 
-function Tile({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
+function Tile({ label, value, sub }: { label: string; value: number | string; sub?: React.ReactNode }) {
   return (
     <div className="rounded-[16px] border border-line bg-raised p-4">
       <p className="text-[0.82rem] text-muted">{label}</p>
@@ -21,6 +21,12 @@ function Tile({ label, value, sub }: { label: string; value: number | string; su
     </div>
   );
 }
+
+const ActiveLink = ({ filter, children }: { filter: string; children: React.ReactNode }) => (
+  <Link prefetch={false} href={`/admin/users?filter=${filter}`} className="underline underline-offset-2 hover:text-fg">
+    {children}
+  </Link>
+);
 
 function Card({ title, note, children, className }: { title?: string; note?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -35,7 +41,7 @@ function Card({ title, note, children, className }: { title?: string; note?: str
 export default async function AdminOverview({ searchParams }: { searchParams: Promise<{ days?: string }> }) {
   const { days: raw } = await searchParams;
   const days = RANGES.find((r) => String(r) === raw) ?? 30;
-  const [stats, gone, invites] = await Promise.all([getStats(days), deletionTotals(days), inviteFunnel()]);
+  const [stats, gone, invites, online] = await Promise.all([getStats(days), deletionTotals(days), inviteFunnel(), listUsers("", "online", 0)]);
   const catchupCopy = reminderEmail("catchup", "couple");
 
   if (!stats) {
@@ -70,10 +76,20 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
       <div className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-5">
         <Tile label="People" value={t.users} sub={`+${t.new_users.toLocaleString()} in ${days} days · ${t.onboarded.toLocaleString()} set up`} />
         <Tile label="Couples paired" value={t.paired_rooms} sub={`${pct(t.paired_rooms, t.rooms)} of ${t.rooms.toLocaleString()} rooms`} />
-        <Tile label="Active people" value={t.active_users} sub={`Today ${t.dau} · 7 days ${t.wau} · 30 days ${t.mau}`} />
+        <Tile
+          label="Active people"
+          value={t.active_users}
+          sub={
+            <>
+              <ActiveLink filter="today">Today {t.dau}</ActiveLink> · <ActiveLink filter="week">7 days {t.wau}</ActiveLink> · <ActiveLink filter="month">30 days {t.mau}</ActiveLink>
+            </>
+          }
+        />
         <Tile label="Games started" value={t.games} sub={`${t.active_couples.toLocaleString()} active couples`} />
         <Tile label="Chat messages" value={t.messages} sub={`${t.voice_notes.toLocaleString()} voice · ${t.stickers.toLocaleString()} stickers`} />
       </div>
+
+      <OnNow rows={online.rows} total={online.total} />
 
       <NewFeatureNumbers />
 
@@ -158,5 +174,40 @@ export default async function AdminOverview({ searchParams }: { searchParams: Pr
         {new Date(stats.generated_at).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}.
       </p>
     </div>
+  );
+}
+
+/** Who has Amah open right now (in the last 2 minutes), as of this page load. */
+function OnNow({ rows, total }: { rows: { id: string; email: string; display_name: string | null }[]; total: number }) {
+  return (
+    <section aria-labelledby="on-now-h" className="mt-3 rounded-[16px] border border-line bg-raised p-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="on-now-h" className="flex items-center gap-2 text-[0.95rem] font-semibold">
+          <span aria-hidden className={cn("h-2.5 w-2.5 rounded-full", total ? "bg-[#2e9d5b]" : "bg-line-strong")} />
+          On Amah now: {total.toLocaleString()}
+        </h2>
+        <p className="text-[0.78rem] text-muted">Amah open on their screen in the last 2 minutes. Refresh to update.</p>
+      </div>
+      {rows.length ? (
+        <ul className="mt-3 flex flex-wrap gap-2">
+          {rows.map((r) => (
+            <li key={r.id}>
+              <Link prefetch={false} href={`/admin/users?email=${encodeURIComponent(r.email)}#manage`} className="inline-flex rounded-full border border-line px-3 py-1 text-[0.85rem] font-semibold hover:border-line-strong">
+                {r.display_name || r.email}
+              </Link>
+            </li>
+          ))}
+          {total > rows.length ? (
+            <li>
+              <Link prefetch={false} href="/admin/users?filter=online" className="inline-flex px-2 py-1 text-[0.85rem] font-semibold underline underline-offset-2">
+                See all {total.toLocaleString()}
+              </Link>
+            </li>
+          ) : null}
+        </ul>
+      ) : (
+        <p className="mt-2 text-[0.88rem] text-muted">Nobody has Amah open right now.</p>
+      )}
+    </section>
   );
 }

@@ -4,6 +4,7 @@ import { publicEnv } from "@/lib/env";
 import { NotConfigured } from "@/components/NotConfigured";
 import { Providers } from "@/components/Providers";
 import { ThemeSync } from "@/components/ThemeSync";
+import { ActivityPing } from "@/components/ActivityPing";
 import { NotificationSweep } from "@/components/NotificationSweep";
 import { Suspense } from "react";
 import { getMyProfile } from "@/lib/room/server";
@@ -20,6 +21,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
   return (
     <Providers>
       <ThemeSync account={profile?.theme ?? null} />
+      {profile ? <ActivityPing /> : null}
       <Suspense fallback={null}>
         <NotificationSweep />
       </Suspense>
