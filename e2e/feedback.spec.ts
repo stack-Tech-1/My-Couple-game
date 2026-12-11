@@ -91,7 +91,7 @@ test("feedback loop, suggestions, reports and the user list, in two browsers", a
     await expect(answered.getByRole("combobox", { name: "Status" })).toHaveValue("in_progress");
     if (SHOTS) await pa.screenshot({ path: `${SHOTS}/admin-inbox.png`, fullPage: true });
 
-    await pa.getByRole("link", { name: /^Suggested cards/ }).click();
+    await pa.goto("/admin/inbox?kind=suggestions");
     const sug = pa.getByRole("listitem").filter({ hasText: `${dish} / Fried rice` });
     await sug.getByRole("button", { name: "Approve" }).click();
     await expect(pa.getByText("Added to the deck.")).toBeVisible();

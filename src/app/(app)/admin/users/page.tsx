@@ -2,6 +2,7 @@ import Link from "next/link";
 import { listUsers, USER_FILTERS, USERS_PAGE, type UserFilter } from "@/lib/admin/server";
 import { UserTools } from "@/components/admin/UserTools";
 import { PersonDetail } from "@/components/admin/PersonDetail";
+import { SidePanel } from "@/components/admin/SidePanel";
 import { cn } from "@/lib/cn";
 import { supabaseAdmin } from "@/lib/supabase/server";
 import type { UserRow } from "@/lib/admin/server";
@@ -79,7 +80,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       </p>
 
       {filter === "paired" ? (
-        <Couples rows={rows} manage={(email) => `${href({ email })}#manage`} />
+        <Couples rows={rows} manage={(email) => href({ email })} />
       ) : (
       <div className="mt-3 overflow-x-auto rounded-[18px] border border-line bg-raised">
         <table className="w-full min-w-[34rem] text-[0.88rem]">
@@ -100,17 +101,22 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
               return (
                 <tr key={u.id} className={cn("border-t border-line align-top", sp.email === u.email && "bg-sunk")}>
                   <td className="px-4 py-3">
+                    <div className="flex items-start gap-3">
+                    <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sunk text-[0.85rem] font-bold">{(u.display_name || u.email).slice(0, 1).toUpperCase()}</span>
+                    <div className="min-w-0">
                     <p className="font-semibold">
-                      {u.display_name || <span className="text-muted">No name yet</span>}
+                      <Link prefetch={false} href={href({ email: u.email })} scroll={false} className="hover:underline">{u.display_name || <span className="text-muted">No name yet</span>}</Link>
                       {u.is_admin ? <span className="ml-2 rounded-full bg-fg px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-bg">Admin</span> : null}
                       {suspended ? <span className="ml-2 rounded-full bg-accent-ink px-1.5 py-0.5 text-[0.65rem] font-bold uppercase text-bg">Suspended</span> : null}
                     </p>
-                    <p className="text-muted">{u.email}</p>
+                    <p className="truncate text-muted">{u.email}</p>
+                    </div>
+                    </div>
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 tabular-nums">{day(u.created_at)}</td>
                   <td className="whitespace-nowrap px-4 py-3 tabular-nums"><LastActive at={u.last_active_at} /></td>
                   <td className="px-4 py-3 text-right">
-                    <Link prefetch={false} href={`${href({ email: u.email })}#manage`} className="font-semibold text-accent-ink hover:underline" aria-label={`Manage ${u.email}`}>
+                    <Link prefetch={false} href={href({ email: u.email })} scroll={false} className="rounded-full border border-line px-3 py-1 font-semibold hover:border-line-strong" aria-label={`Manage ${u.email}`}>
                       Manage
                     </Link>
                   </td>
@@ -151,15 +157,25 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
         </nav>
       ) : null}
 
-      {sp.email ? <PersonDetail email={sp.email} /> : null}
-
-      <section id="manage" aria-labelledby="manage-h" className="mt-12 max-w-2xl scroll-mt-28">
-        <h2 id="manage-h" className="display text-[1.9rem]">
-          Manage an account
-        </h2>
-        <p className="mt-1 text-[0.9rem] text-muted">Pick someone above, or look them up by their exact email.</p>
-        <UserTools key={sp.email ?? ""} initialEmail={sp.email ?? ""} />
-      </section>
+      {sp.email ? (
+        <SidePanel label="Person" closeHref={href({ email: undefined })}>
+          <PersonDetail email={sp.email} inPanel />
+          <section id="manage" aria-labelledby="manage-h" className="mt-8">
+            <h2 id="manage-h" className="display text-[1.6rem]">
+              Manage this account
+            </h2>
+            <UserTools key={sp.email} initialEmail={sp.email} />
+          </section>
+        </SidePanel>
+      ) : (
+        <section id="manage" aria-labelledby="manage-h" className="mt-12 max-w-2xl scroll-mt-28">
+          <h2 id="manage-h" className="display text-[1.9rem]">
+            Manage an account
+          </h2>
+          <p className="mt-1 text-[0.9rem] text-muted">Tap anyone above to open their card, or look them up by their exact email.</p>
+          <UserTools initialEmail="" />
+        </section>
+      )}
     </div>
   );
 }

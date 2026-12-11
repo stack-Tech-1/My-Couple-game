@@ -231,6 +231,24 @@ export async function listReports(status: string): Promise<AdminReport[]> {
   }));
 }
 
+/** How many people had Amah open within each window, from each person's latest ping. Counts only. */
+export async function seenCounts(): Promise<{ now: number; m15: number; hour: number }> {
+  const admin = supabaseAdmin();
+  const since = (ms: number) => new Date(Date.now() - ms).toISOString();
+  const count = async (ms: number) => {
+    const { data } = await admin.from("user_active_days").select("user_id").gt("last_at", since(ms)).limit(20000);
+    return new Set((data ?? []).map((r) => r.user_id as string)).size;
+  };
+  const [now, m15, hour] = await Promise.all([count(2 * 60_000), count(15 * 60_000), count(60 * 60_000)]);
+  return { now, m15, hour };
+}
+
+/** People with Amah open in the last 2 minutes, for the rail. */
+export async function onlineCount(): Promise<number> {
+  const { data } = await supabaseAdmin().from("user_active_days").select("user_id").gt("last_at", new Date(Date.now() - 2 * 60_000).toISOString()).limit(5000);
+  return new Set((data ?? []).map((r) => r.user_id as string)).size;
+}
+
 /** What needs attention, for the nav badge. */
 export async function inboxCounts(): Promise<{ feedback: number; suggestions: number; reports: number }> {
   const admin = supabaseAdmin();

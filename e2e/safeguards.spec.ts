@@ -213,7 +213,7 @@ test("deleting an account is counted with its reason, and nothing about who", as
     await admin.from("app_admins").insert({ user_id: boss.id });
     const pa = await admCtx.newPage();
     await pa.goto(await signInPath(boss.email, "/admin?days=7"));
-    const card = pa.locator("section", { hasText: "Why people delete their account" }).last();
+    const card = pa.locator("section", { hasText: "Why people leave" }).last();
     await expect(card.getByText("The free limits")).toBeVisible();
     await card.scrollIntoViewIfNeeded();
     await shot(pa, "admin-deletions");

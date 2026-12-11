@@ -51,6 +51,20 @@ export async function findUser(email: unknown): Promise<ActionResult<AdminUser |
   }
 }
 
+/** For the admin search box (Ctrl K): up to 8 people whose name or email matches. */
+export async function findPeople(q: unknown): Promise<ActionResult<{ email: string; name: string | null }[]>> {
+  try {
+    await guard();
+    const s = typeof q === "string" ? q.trim().slice(0, 100) : "";
+    if (s.length < 2) return { ok: true, data: [] };
+    const { data, error } = await supabaseAdmin().rpc("admin_list_users", { p_search: s, p_filter: "all", p_limit: 8, p_offset: 0 });
+    if (error) return fail(error);
+    return { ok: true, data: ((data ?? []) as { email: string; display_name: string | null }[]).map((r) => ({ email: r.email, name: r.display_name })) };
+  } catch (e) {
+    return fail(e);
+  }
+}
+
 export async function setSuspended(userId: unknown, suspended: unknown): Promise<ActionResult> {
   try {
     const me = await guard();

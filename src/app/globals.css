@@ -507,3 +507,8 @@ select:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .animate-\[shake_\.35s\] { animation: none; }
 }
+
+@keyframes panel-in {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}

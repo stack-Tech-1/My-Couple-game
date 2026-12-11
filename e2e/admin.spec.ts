@@ -21,7 +21,7 @@ test("non-admins can't reach any admin data or switch", async ({ page }) => {
     expect((await ce.from("announcements").insert({ title: "hi", body: "spam" })).error).not.toBeNull();
 
     await page.goto(await signInPath(eve.email, "/admin"));
-    await expect(page.getByRole("heading", { name: "Overview" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Today", exact: true })).toHaveCount(0);
     await expect(page.locator("body")).toContainText(/not found|wandered|404/i);
   } finally {
     await cleanup([eve.id]);
@@ -43,7 +43,7 @@ test("admin: numbers, game switches, announcements and user management", async (
   try {
     // --- Overview
     await pa.goto(await signInPath(a.email, "/admin"));
-    await expect(pa.getByRole("heading", { name: "Overview" })).toBeVisible();
+    await expect(pa.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
     await expect(pa.getByText("Couples paired")).toBeVisible();
     await expect(pa.getByRole("img", { name: /Active people per day/ })).toBeVisible();
     await pa.getByRole("link", { name: "Last 7 days" }).click();

@@ -11,7 +11,7 @@ const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDat
 const SOURCE: Record<string, string> = { paid: "Paid", gift: "Gift", trial: "Free trial", early: "Thank-you month", admin: "From the team" };
 
 /** Everything about one person in one place: rooms, Plus and payments, Solo. Never what they wrote. */
-export async function PersonDetail({ email }: { email: string }) {
+export async function PersonDetail({ email, inPanel = false }: { email: string; inPanel?: boolean }) {
   const person = await plusUser(email);
   if (!person) return null;
   const admin = supabaseAdmin();
@@ -37,7 +37,7 @@ export async function PersonDetail({ email }: { email: string }) {
   const { data: photo } = photoPath ? await admin.storage.from("avatars").createSignedUrl(photoPath, 300) : { data: null };
 
   return (
-    <section aria-labelledby="person-h" className="mt-10 grid gap-4 md:grid-cols-2">
+    <section aria-labelledby="person-h" className={inPanel ? "mt-4 flex flex-col gap-4" : "mt-10 grid gap-4 md:grid-cols-2"}>
       <h2 id="person-h" className="display text-[1.9rem] md:col-span-2">
         {person.name ?? "No name yet"} <span className="text-[1rem] text-muted">{person.email}</span>
       </h2>
