@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/LegalPage";
-import { MIN_AGE, OPERATOR, TERMS_UPDATED } from "@/lib/legal";
+import { MIN_AGE, OPERATOR, PRIVACY_UPDATED } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Privacy Policy", description: "How Amah collects, uses and protects your personal data." };
 
@@ -11,7 +11,7 @@ export default function Privacy() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated={TERMS_UPDATED}
+      updated={PRIVACY_UPDATED}
       summary={
         <ul>
           <li>Amah is run by {OPERATOR.name}, a registered Nigerian business. We are the data controller.</li>
@@ -67,7 +67,7 @@ export default function Privacy() {
         {process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ? <li><strong>Bot check:</strong> when you sign in by email, Cloudflare checks that you&apos;re a person. It sees your IP address and details about your browser.</li> : null}
         <li><strong>Error reports:</strong> when something breaks, a report of the error (what failed, the page, browser and device). We configure this to leave out the content of your messages and your email address.</li>
         <li><strong>Push notifications:</strong> if you turn them on, a technical address your browser gives us so we can send notifications to that device.</li>
-        <li><strong>Usage counts:</strong> we count things like sign-ups, active days and games played, to understand how Amah is used. These are totals, not a record of what you said.</li>
+        <li><strong>Usage counts:</strong> we count things like sign-ups, active days, games played and messages sent, for each account and each room, to understand how Amah is used and to help when something goes wrong. These are numbers, not a record of what you said, answered or scored.</li>
       </ul>
       <p>We do not use advertising trackers, and we do not buy data about you from anyone.</p>
 
@@ -120,7 +120,7 @@ export default function Privacy() {
       <ul>
         <li><strong>People in your friend rooms</strong> see your name and avatar, your messages, voice notes and stickers in that room&apos;s chat, the games you play there and their results. They never see anything from your couple room.</li>
         <li><strong>Your partner</strong> sees what you share in your couple room: your name and avatar, your moves, messages, voice notes, notes and photos. That is the point of Amah. Some things stay hidden from them by design, such as your Daily Question answer until they answer too, your hand in card games, sealed notes before their date, and Fantasy Match picks that don&apos;t match.</li>
-        <li><strong>Our team</strong> can see account facts (email, name, sign-up date, last activity, whether you are paired), counts and anything you send us directly. Our tools are built so that we do not see your room&apos;s content. The exceptions are something a member reports (we see a copy of that message, photo, voice note or sticker) and where the law requires access.</li>
+        <li><strong>Our team</strong> can see account facts (email, name, sign-up date, last activity, whether you are paired), counts for your account and your rooms (such as which games you play and how often), and anything you send us directly. Our tools are built so that we do not see your room&apos;s content. The exceptions are something a member reports (we see a copy of that message, photo, voice note or sticker) and where the law requires access.</li>
         <li><strong>No one else</strong> in Amah can see your room.</li>
       </ul>
 

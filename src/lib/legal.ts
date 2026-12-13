@@ -12,4 +12,6 @@ export const OPERATOR = {
 
 export const TERMS_VERSION = "2026-11-30";
 export const TERMS_UPDATED = "3 December 2026";
+/** The Privacy Policy alone: 13 Dec 2026 said that counts can be per room (no new data, so no new consent). */
+export const PRIVACY_UPDATED = "13 December 2026";
 export const MIN_AGE = 18;
