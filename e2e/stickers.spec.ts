@@ -51,7 +51,7 @@ test("stickers: three friends react to questions with stickers", async ({ browse
 
     // Question 1: everyone picks; nobody sees anyone else's pick before the reveal.
     for (const p of pages) await expect(p.getByText("Question 1 of 10")).toBeVisible();
-    const sticker = (p: Page, n: number) => p.getByRole("tabpanel").getByRole("button", { name: `Send sticker ${n}` });
+    const sticker = (p: Page, n: number) => p.getByRole("tabpanel").getByRole("button", { name: `Send sticker ${n}`, exact: true });
     await pa.waitForTimeout(1500);
     await shot(pa, "1-pick");
     await sticker(pb, 1).click();

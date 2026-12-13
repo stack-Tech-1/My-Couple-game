@@ -38,31 +38,79 @@ function pushRecent(roomId: string, m: StickerMedia) {
   }
 }
 
+// The starter pack runs to thousands, so it loads a page at a time as you scroll.
+const PAGE = 60;
+const COLS = "id, room_id, path, animated";
+
 export function StickerTray({ roomId, me, onPick }: { roomId: string; me: string; onPick: (m: StickerMedia) => void }) {
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [ours, setOurs] = useState<Row[] | null>(null);
+  const [starter, setStarter] = useState<Row[]>([]);
+  const [starterDone, setStarterDone] = useState(false);
+  const [starterLoaded, setStarterLoaded] = useState(false);
+  const loadingMore = useRef(false);
+  const starterRef = useRef<Row[]>([]);
   const [recent, setRecent] = useState<StickerMedia[]>([]);
+  const [recentLive, setRecentLive] = useState<StickerMedia[] | null>(null);
   const [tab, setTab] = useState<Tab>("starter");
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const sentinel = useRef<HTMLLIElement>(null);
 
-  const load = useCallback(async () => {
-    const { data } = await supabaseBrowser().from("stickers").select("id, room_id, path, animated").order("sort").order("created_at", { ascending: false }).limit(500);
-    setRows((data ?? []) as Row[]);
+  const loadOurs = useCallback(async () => {
+    const { data } = await supabaseBrowser().from("stickers").select(COLS).eq("room_id", roomId).order("created_at", { ascending: false }).limit(300);
+    setOurs((data ?? []) as Row[]);
+  }, [roomId]);
+
+  const loadMoreStarter = useCallback(async () => {
+    if (loadingMore.current) return;
+    loadingMore.current = true;
+    const from = starterRef.current.length;
+    const { data, error } = await supabaseBrowser().from("stickers").select(COLS).is("room_id", null).order("sort").order("created_at", { ascending: false }).range(from, from + PAGE - 1);
+    loadingMore.current = false;
+    setStarterLoaded(true);
+    if (error) return;
+    const page = (data ?? []) as Row[];
+    starterRef.current = [...starterRef.current, ...page];
+    setStarter(starterRef.current);
+    if (page.length < PAGE) setStarterDone(true);
   }, []);
 
   useEffect(() => {
-    void load();
+    void loadOurs();
+    void loadMoreStarter();
     const r = readRecent(roomId);
     setRecent(r);
     if (r.length) setTab("recent");
-  }, [load, roomId]);
+  }, [loadOurs, loadMoreStarter, roomId]);
 
-  const starter = rows?.filter((r) => !r.room_id) ?? [];
-  const ours = rows?.filter((r) => r.room_id === roomId) ?? [];
   // Recents whose sticker has since been removed shouldn't linger.
-  const liveIds = new Set(rows?.map((r) => r.id));
-  const recentLive = rows ? recent.filter((m) => liveIds.has(m.sticker_id)) : recent;
+  useEffect(() => {
+    if (!recent.length) return setRecentLive([]);
+    let live = true;
+    void supabaseBrowser()
+      .from("stickers")
+      .select("id")
+      .in("id", recent.map((m) => m.sticker_id))
+      .then(({ data, error }) => {
+        if (!live) return;
+        if (error) return setRecentLive(recent);
+        const ids = new Set((data ?? []).map((r) => r.id as string));
+        setRecentLive(recent.filter((m) => ids.has(m.sticker_id)));
+      });
+    return () => {
+      live = false;
+    };
+  }, [recent]);
+
+  // Next page when the end of the starter grid scrolls into view.
+  useEffect(() => {
+    const el = sentinel.current;
+    if (tab !== "starter" || starterDone || !el) return;
+    const io = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && void loadMoreStarter(), { rootMargin: "300px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [tab, starterDone, starter.length, loadMoreStarter]);
 
   function pick(m: StickerMedia) {
     pushRecent(roomId, m);
@@ -90,7 +138,7 @@ export function StickerTray({ roomId, me, onPick }: { roomId: string; me: string
     setBusy(false);
     if (fileRef.current) fileRef.current.value = "";
     if (added) {
-      await load();
+      await loadOurs();
       setTab("ours");
     }
   }
@@ -100,7 +148,7 @@ export function StickerTray({ roomId, me, onPick }: { roomId: string; me: string
     const { error } = await sb.from("stickers").delete().eq("id", r.id);
     if (error) return toast.error("Couldn't remove that sticker.");
     // The file stays if a message already uses it; only the uploader can delete it anyway.
-    setRows((cur) => cur?.filter((x) => x.id !== r.id) ?? null);
+    setOurs((cur) => cur?.filter((x) => x.id !== r.id) ?? null);
   }
 
   const tabs: { key: Tab; label: string }[] = [
@@ -109,7 +157,7 @@ export function StickerTray({ roomId, me, onPick }: { roomId: string; me: string
     { key: "ours", label: "Ours" },
   ];
 
-  const grid = (items: StickerMedia[], removable?: Row[]) => (
+  const grid = (items: StickerMedia[], removable?: Row[], more?: boolean) => (
     <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5">
       {tab === "ours" ? (
         <li>
@@ -141,6 +189,11 @@ export function StickerTray({ roomId, me, onPick }: { roomId: string; me: string
           ) : null}
         </li>
       ))}
+      {more ? (
+        <li ref={sentinel} className="col-span-full flex justify-center py-3" aria-hidden>
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-muted border-t-transparent" />
+        </li>
+      ) : null}
     </ul>
   );
 
@@ -162,19 +215,31 @@ export function StickerTray({ roomId, me, onPick }: { roomId: string; me: string
             {t.label}
           </button>
         ))}
-        {tab === "ours" && ours.length ? (
+        {tab === "ours" && ours?.length ? (
           <button type="button" onClick={() => setEditing((e) => !e)} className="ml-auto px-2 text-[0.8rem] font-semibold text-accent-ink">
             {editing ? "Done" : "Edit"}
           </button>
         ) : null}
       </div>
       <div className="flex-1 overflow-y-auto overscroll-contain p-3" role="tabpanel">
-        {rows === null ? (
-          <p className="py-8 text-center text-[0.85rem] text-muted">Fetching stickers…</p>
-        ) : tab === "recent" ? (
-          recentLive.length ? grid(recentLive) : <p className="py-8 text-center text-[0.85rem] text-muted">Stickers you send show up here.</p>
+        {tab === "recent" ? (
+          recentLive === null ? (
+            <p className="py-8 text-center text-[0.85rem] text-muted">Fetching stickers…</p>
+          ) : recentLive.length ? (
+            grid(recentLive)
+          ) : (
+            <p className="py-8 text-center text-[0.85rem] text-muted">Stickers you send show up here.</p>
+          )
         ) : tab === "starter" ? (
-          starter.length ? grid(starter.map(toMedia)) : <p className="py-8 text-center text-[0.85rem] text-muted">The starter pack is empty for now. Make your own under “Ours”.</p>
+          !starterLoaded ? (
+            <p className="py-8 text-center text-[0.85rem] text-muted">Fetching stickers…</p>
+          ) : starter.length ? (
+            grid(starter.map(toMedia), undefined, !starterDone)
+          ) : (
+            <p className="py-8 text-center text-[0.85rem] text-muted">The starter pack is empty for now. Make your own under “Ours”.</p>
+          )
+        ) : ours === null ? (
+          <p className="py-8 text-center text-[0.85rem] text-muted">Fetching stickers…</p>
         ) : (
           <>
             {grid(ours.map(toMedia), ours)}

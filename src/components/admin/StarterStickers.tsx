@@ -11,7 +11,7 @@ import { uploadFile } from "@/lib/media/upload";
 
 const MAX_FILES = 200;
 
-export function StarterStickers({ items }: { items: { id: string; path: string; animated: boolean }[] }) {
+export function StarterStickers({ items, total }: { items: { id: string; path: string; animated: boolean }[]; total?: number }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
@@ -65,7 +65,7 @@ export function StarterStickers({ items }: { items: { id: string; path: string; 
             {editing ? "Done" : "Remove some"}
           </Button>
         ) : null}
-        <span className="ml-auto text-[0.85rem] text-muted">{items.length} in the pack</span>
+        <span className="ml-auto text-[0.85rem] text-muted">{(total ?? items.length).toLocaleString()} in the pack</span>
       </div>
       <input ref={input} type="file" accept="image/webp,image/png,image/gif,image/jpeg" multiple hidden onChange={(e) => void upload(e.target.files)} />
 

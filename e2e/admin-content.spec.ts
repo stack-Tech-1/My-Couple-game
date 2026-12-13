@@ -70,16 +70,18 @@ test("admin edits content and the starter pack; people control announcement emai
 
     // --- Starter stickers: upload, see it in a couple's tray, remove
     await pa.goto("/admin/stickers");
-    const before = Number((await pa.getByText(/in the pack$/).innerText()).split(" ")[0]);
+    const before = Number((await pa.getByText(/in the pack$/).innerText()).split(" ")[0]!.replace(/,/g, ""));
+    const packOf = (n: number) => new RegExp(`^${n.toLocaleString("en-US").replace(/,/g, ",?")} in the pack$`);
     await pa.locator('input[type="file"]').setInputFiles({ name: "wave.png", mimeType: "image/png", buffer: PNG });
-    await expect(pa.getByText(`${before + 1} in the pack`)).toBeVisible();
+    await expect(pa.getByText(packOf(before + 1))).toBeVisible();
     if (SHOTS) await pa.screenshot({ path: `${SHOTS}/admin-stickers.png` });
     const { data: newest } = await admin.from("stickers").select("id, path").is("room_id", null).gte("created_at", startedAt);
     expect(newest).toHaveLength(1);
     uploaded.push(newest![0]!.path as string);
     await pa.getByRole("button", { name: "Remove some" }).click();
-    await pa.getByRole("button", { name: `Remove starter sticker ${before + 1}` }).click();
-    await expect(pa.getByText(`${before} in the pack`)).toBeVisible();
+    // New uploads lead the pack, so it is the first one.
+    await pa.getByRole("button", { name: "Remove starter sticker 1", exact: true }).click();
+    await expect(pa.getByText(packOf(before))).toBeVisible();
 
     // --- Email: not configured here, so the option is off and explains why
     await pa.goto("/admin/announcements");

@@ -91,8 +91,9 @@ export async function addStarterSticker(path: unknown, animated: unknown): Promi
     const admin = supabaseAdmin();
     const { data: existing } = await admin.from("stickers").select("id").eq("path", p).maybeSingle();
     if (existing) return { ok: true, data: { duplicate: true } };
-    const { count } = await admin.from("stickers").select("id", { count: "exact", head: true }).is("room_id", null);
-    const { error } = await admin.from("stickers").insert({ room_id: null, path: p, animated: animated === true, sort: count ?? 0 });
+    // New uploads go to the front of the pack, ahead of the thousands already there.
+    const { data: first } = await admin.from("stickers").select("sort").is("room_id", null).order("sort").limit(1).maybeSingle();
+    const { error } = await admin.from("stickers").insert({ room_id: null, path: p, animated: animated === true, sort: ((first?.sort as number | undefined) ?? 1) - 1 });
     if (error) return fail(error);
     revalidatePath("/admin/stickers");
     return { ok: true, data: { duplicate: false } };

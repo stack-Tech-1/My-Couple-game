@@ -160,8 +160,8 @@ test("stickers and voice notes, in two browsers", async ({ browser }) => {
     // Make our own sticker from a picture, then send it.
     await pa.getByRole("tab", { name: "Ours" }).click();
     await pa.locator('input[type="file"]').setInputFiles({ name: "us.png", mimeType: "image/png", buffer: PNG });
-    await expect(pa.getByRole("button", { name: "Send sticker 1" })).toBeVisible();
-    await pa.getByRole("button", { name: "Send sticker 1" }).click();
+    await expect(pa.getByRole("button", { name: "Send sticker 1", exact: true })).toBeVisible();
+    await pa.getByRole("button", { name: "Send sticker 1", exact: true }).click();
     await expect(pb.getByText("Sticker", { exact: true }).first()).toBeVisible({ timeout: 8000 });
     await shot(pa, "chat-stickers");
 
