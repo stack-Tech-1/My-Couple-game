@@ -41,7 +41,7 @@ const GROUPS: { title: string; items: Item[] }[] = [
     title: "People",
     items: [
       { href: "/admin/users", label: "Users", icon: "people" },
-      { href: "/admin/rooms", label: "Friend rooms", icon: "rooms" },
+      { href: "/admin/rooms", label: "Rooms", icon: "rooms" },
       { href: "/admin/plus", label: "Plus and money", icon: "plus" },
     ],
   },

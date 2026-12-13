@@ -8,6 +8,7 @@ import { myBests } from "@/lib/solo/server";
 import type { Purchase } from "@/lib/plus/server";
 
 const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "–");
+const plural = (n: number, word: string) => `${n.toLocaleString()} ${word}${n === 1 ? "" : "s"}`;
 const SOURCE: Record<string, string> = { paid: "Paid", gift: "Gift", trial: "Free trial", early: "Thank-you month", admin: "From the team" };
 
 /** Everything about one person in one place: rooms, Plus and payments, Solo. Never what they wrote. */
@@ -33,6 +34,22 @@ export async function PersonDetail({ email, inPanel = false }: { email: string; 
   const purchases = (bought ?? []) as Purchase[];
   const paidTotal = purchases.filter((p) => p.status === "paid").reduce((a, p) => a + p.amount_kobo / 100, 0);
   const plays = bests.reduce((a, b) => a + b.plays, 0);
+  // One chip per game: games with levels or nights keep a best per mode, so take the best of those.
+  const perGame = [
+    ...bests
+      .reduce((m, b) => {
+        const g = soloGame(b.gameId);
+        if (!g || g.kind === "bot") return m;
+        const cur = m.get(g.id);
+        if (!cur) m.set(g.id, { g, best: b.best, plays: b.plays });
+        else {
+          cur.plays += b.plays;
+          cur.best = g.lowerIsBetter ? Math.min(cur.best, b.best) : Math.max(cur.best, b.best);
+        }
+        return m;
+      }, new Map<string, { g: NonNullable<ReturnType<typeof soloGame>>; best: number; plays: number }>())
+      .values(),
+  ];
   const photoPath = (profile?.photo_path as string | null | undefined) ?? null;
   const { data: photo } = photoPath ? await admin.storage.from("avatars").createSignedUrl(photoPath, 300) : { data: null };
 
@@ -67,11 +84,9 @@ export async function PersonDetail({ email, inPanel = false }: { email: string; 
                     {" "}
                     · {r.kind === "couple" ? (with_.length ? `with ${with_[0]}, since ${day(r.paired_at as string)}` : "waiting for their person") : `${with_.length + 1} people${r.owner_id === person.id ? ", owner" : ""}`}
                   </span>
-                  {r.kind === "friends" ? (
-                    <Link prefetch={false} href={`/admin/rooms?room=${r.id}#people`} className="ml-2 text-accent-ink hover:underline">
-                      See
-                    </Link>
-                  ) : null}
+                  <Link prefetch={false} href={`/admin/rooms?room=${r.id}#record`} className="ml-2 text-accent-ink hover:underline">
+                    See room
+                  </Link>
                 </li>
               );
             })}
@@ -118,20 +133,15 @@ export async function PersonDetail({ email, inPanel = false }: { email: string; 
       <div className="rounded-[18px] border border-line bg-raised p-4 md:col-span-2">
         <h3 className="text-[0.95rem] font-semibold">Solo</h3>
         <p className="mt-2 text-[0.88rem] text-muted">
-          {plays} games played · today&apos;s word finished on {wordDays ?? 0} days · {challengesSent ?? 0} challenges sent
+          {plural(plays, "game")} played · today&apos;s word finished on {plural(wordDays ?? 0, "day")} · {plural(challengesSent ?? 0, "challenge")} sent
         </p>
-        {bests.length ? (
+        {perGame.length ? (
           <ul className="mt-2 flex flex-wrap gap-2 text-[0.82rem]">
-            {bests
-              .filter((b) => soloGame(b.gameId) && soloGame(b.gameId)!.kind !== "bot")
-              .map((b) => {
-                const g = soloGame(b.gameId)!;
-                return (
-                  <li key={`${b.gameId}-${b.mode}`} className="rounded-full bg-sunk px-3 py-1">
-                    {g.name}: best {formatScore(g, b.best)}
-                  </li>
-                );
-              })}
+            {perGame.map(({ g, best, plays: n }) => (
+              <li key={g.id} className="rounded-full bg-sunk px-3 py-1">
+                {g.name}: best {formatScore(g, best)} <span className="text-muted">· {plural(n, "play")}</span>
+              </li>
+            ))}
           </ul>
         ) : null}
       </div>

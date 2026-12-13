@@ -37,6 +37,24 @@ test("admin tools: couples, people, rooms, words, activity, health and targeted 
     await expect(page.locator("#people")).toContainText("Pal");
     expect(crew.id).toBeTruthy();
 
+    // Couple room record: counts only, and After Dark games are never counted or named.
+    const { data: mine } = await admin.from("room_members").select("room_id, rooms!inner(kind)").eq("user_id", a.id).eq("rooms.kind", "couple").single();
+    const coupleRoom = mine!.room_id as string;
+    const { error: gErr } = await admin.from("game_sessions").insert([
+      { room_id: coupleRoom, game_id: "whot", players: [a.id, b.id], status: "finished" },
+      { room_id: coupleRoom, game_id: "truth-or-dare", players: [a.id, b.id], status: "finished" },
+    ]);
+    expect(gErr).toBeNull();
+    await page.goto(`/admin/rooms?kind=couple&q=${encodeURIComponent(a.email)}`);
+    await page.getByRole("link", { name: "Ada and Bo" }).click();
+    const rec = page.locator("#record");
+    await expect(rec.getByRole("heading", { name: "Ada and Bo" })).toBeVisible();
+    await expect(rec).toContainText("1game played");
+    await expect(rec).toContainText("Whot");
+    await expect(rec).not.toContainText("Truth or Dare");
+    await expect(rec).toContainText("Not shown here");
+    await expect(page.getByRole("row").filter({ hasText: "Ada and Bo" })).toContainText("Couple");
+
     // Today's word: set a day's word, see it in the list and the activity log.
     await page.goto("/admin/words");
     const row = page.getByRole("listitem").filter({ hasText: new Date(`${day}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }) });
